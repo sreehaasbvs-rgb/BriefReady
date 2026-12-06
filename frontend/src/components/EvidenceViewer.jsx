@@ -143,6 +143,7 @@ function VagueHighlight({
 }
 
 export function EvidenceViewer({
+  className,
   messages,
   quotes,
   vagueTerms = [],
@@ -211,7 +212,12 @@ export function EvidenceViewer({
   };
 
   return (
-    <section className="relative flex h-full min-h-0 flex-col overflow-hidden border-b border-white/15 bg-[#0E5A54] text-white lg:border-r lg:border-b-0">
+    <section
+      className={cn(
+        'relative flex flex-col border-b border-white/15 bg-[#0E5A54] text-white lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-b-0',
+        className
+      )}
+    >
       {/* Subtle architectural curved lines */}
       <svg
         aria-hidden="true"
@@ -234,7 +240,7 @@ export function EvidenceViewer({
 
       {/* Column Header */}
       <div className="relative z-10 flex shrink-0 items-center justify-between border-b border-white/15 bg-black/10 px-4 py-2.5">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
             1. Client Brief Input
           </h2>
@@ -255,9 +261,9 @@ export function EvidenceViewer({
         </div>
       </div>
 
-      {/* Equal 50/50 Vertical Split */}
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">
-        {/* Top Half (50%): Direct Input & Drop Box */}
+      {/* Equal 50/50 Vertical Split on Desktop; Full Breathing Room on Mobile */}
+      <div className="relative z-10 flex min-h-[60vh] flex-1 flex-col lg:min-h-0 lg:overflow-hidden">
+        {/* Top Half (50% on lg): Direct Input & Drop Box */}
         <form
           onSubmit={handleSubmit}
           onDragOver={(e) => {
@@ -267,7 +273,7 @@ export function EvidenceViewer({
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
           className={cn(
-            'flex flex-1 basis-0 min-h-0 flex-col border-b border-white/15 bg-black/10 p-3.5 transition-colors',
+            'flex flex-col border-b border-white/15 bg-black/10 p-3.5 transition-colors lg:flex-1 lg:basis-0 lg:min-h-0',
             isDragging && 'bg-white/10 ring-2 ring-inset ring-[#E77B5B]'
           )}
         >
@@ -275,18 +281,18 @@ export function EvidenceViewer({
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Write, paste, or drop a messy client email / chat brief here..."
-            className="flex-1 min-h-0 resize-none overflow-y-auto [field-sizing:fixed] border-white/20 bg-black/20 font-mono text-xs leading-relaxed text-white placeholder:text-white/45 focus-visible:border-[#E77B5B] focus-visible:ring-[#E77B5B]/30"
+            className="min-h-[200px] sm:min-h-[240px] resize-y overflow-y-auto [field-sizing:fixed] border-white/20 bg-black/20 font-mono text-xs leading-relaxed text-white placeholder:text-white/45 focus-visible:border-[#E77B5B] focus-visible:ring-[#E77B5B]/30 lg:min-h-0 lg:flex-1 lg:resize-none"
           />
-          <div className="mt-2.5 flex shrink-0 items-center justify-between gap-2">
+          <div className="mt-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-white/60">
-              <Upload className="size-3" />
+              <Upload className="size-3 shrink-0" />
               Drop .txt/.md or type directly
             </span>
             <Button
               type="submit"
               size="sm"
               disabled={isAuditing || !inputText.trim()}
-              className="bg-[#E77B5B] text-white hover:bg-[#D66949] font-semibold"
+              className="min-h-[40px] bg-[#E77B5B] px-3.5 text-white hover:bg-[#D66949] font-semibold lg:min-h-0"
             >
               <Sparkles className="size-3.5" />
               {isAuditing ? 'Extracting...' : 'Extract Brief'}
@@ -294,8 +300,8 @@ export function EvidenceViewer({
           </div>
         </form>
 
-        {/* Bottom Half (50%): Dual-Layer Evidence Preview */}
-        <div className="flex flex-1 basis-0 min-h-0 flex-col overflow-hidden">
+        {/* Bottom Half (50% on lg): Dual-Layer Evidence Preview */}
+        <div className="flex flex-1 flex-col lg:basis-0 lg:min-h-0 lg:overflow-hidden">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3.5 pt-3 pb-2">
             <span className="font-mono text-[10px] uppercase tracking-wider text-white/65">
               Original Source Wording (Dual-Layer Highlight)
@@ -306,7 +312,7 @@ export function EvidenceViewer({
             </span>
           </div>
 
-          <div className="flex-1 min-h-0 space-y-3 overflow-y-auto px-3.5 pb-3.5">
+          <div className="min-h-[220px] flex-1 space-y-3 px-3.5 pb-3.5 lg:min-h-0 lg:overflow-y-auto">
 
           {parsedMessages.map((msg) => (
             <div

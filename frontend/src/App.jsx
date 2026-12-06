@@ -20,6 +20,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthProvider } from '@/context/AuthContext';
 import { DRAFT_BRIEF_FIELDS } from '@/data/mockBrief';
 import { useBriefWorkspace } from '@/hooks/useBriefWorkspace';
+import { cn } from '@/lib/utils';
 import LoginPage from '@/pages/LoginPage';
 import SignupPage from '@/pages/SignupPage';
 
@@ -79,6 +80,7 @@ function ForensicWorkspace({ workspace }) {
 
   const [isClientView, setIsClientView] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [mobilePane, setMobilePane] = useState('brief');
   const [activeTab, setActiveTab] = useState('extracted');
   const [copiedBrief, setCopiedBrief] = useState(false);
   const [hoveredQuoteIds, setHoveredQuoteIds] = useState([]);
@@ -127,6 +129,7 @@ function ForensicWorkspace({ workspace }) {
       r.quoteIds.includes(quoteId)
     );
     if (matchingReq) {
+      setMobilePane('extraction');
       setActiveTab('extracted');
       setActiveCardId(matchingReq.id);
       triggerPulseCard(matchingReq.id);
@@ -137,6 +140,7 @@ function ForensicWorkspace({ workspace }) {
       (c) => c.statementA.quoteId === quoteId || c.statementB.quoteId === quoteId
     );
     if (matchingConflict) {
+      setMobilePane('extraction');
       setActiveTab('conflicts');
       setActiveCardId(matchingConflict.id);
       triggerPulseCard(matchingConflict.id);
@@ -147,6 +151,7 @@ function ForensicWorkspace({ workspace }) {
       q.linkedQuoteIds.includes(quoteId)
     );
     if (matchingQuestion) {
+      setMobilePane('questions');
       setActiveCardId(matchingQuestion.id);
       triggerPulseCard(matchingQuestion.id);
     }
@@ -168,6 +173,7 @@ function ForensicWorkspace({ workspace }) {
       ) || briefState.questions[0];
 
     if (matchingQuestion) {
+      setMobilePane('questions');
       setActiveCardId(matchingQuestion.id);
       triggerPulseCard(matchingQuestion.id);
       return;
@@ -181,6 +187,7 @@ function ForensicWorkspace({ workspace }) {
         r.status === 'Unconfirmed Gap'
     );
     if (matchingUnclear) {
+      setMobilePane('extraction');
       setActiveTab('extracted');
       setActiveCardId(matchingUnclear.id);
       triggerPulseCard(matchingUnclear.id);
@@ -214,10 +221,12 @@ function ForensicWorkspace({ workspace }) {
 
   const unresolvedConflicts = briefState.conflicts.filter((c) => !c.resolved).length;
   const openQuestions = briefState.questions.filter((q) => !q.resolved).length;
+  const briefEvidenceCount =
+    briefState.quotes.length + (briefState.vague_terms || []).length;
 
   if (isClientView) {
     return (
-      <div className="min-h-screen bg-zinc-50">
+      <div className="min-h-dvh overflow-x-hidden bg-zinc-50">
         <TopBar
           readinessScore={readinessScore}
           isClientView={isClientView}
@@ -252,7 +261,7 @@ function ForensicWorkspace({ workspace }) {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-[#FAF8F3] text-[#30312E]">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#FAF8F3] text-[#30312E] lg:h-screen lg:overflow-hidden">
       <TopBar
         readinessScore={readinessScore}
         isClientView={isClientView}
@@ -266,6 +275,85 @@ function ForensicWorkspace({ workspace }) {
         syncPulse={syncPulse}
         hasPendingClientAnswers={hasPendingClientAnswers}
       />
+
+      {/* Mobile Segmented Pane Switcher (< lg) */}
+      <nav
+        aria-label="Workspace panes"
+        className="sticky top-14 z-20 border-b border-[#EAE6DC] bg-white/95 px-3 py-2 backdrop-blur-xs lg:hidden"
+      >
+        <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-[#EAE6DC] bg-[#F3EFE6] p-1">
+          <button
+            type="button"
+            onClick={() => setMobilePane('brief')}
+            className={cn(
+              'flex min-h-[40px] items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold transition-all',
+              mobilePane === 'brief'
+                ? 'bg-[#0E5A54] text-white shadow-2xs'
+                : 'text-[#686862] hover:text-[#30312E]'
+            )}
+          >
+            <span>Brief</span>
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none',
+                mobilePane === 'brief'
+                  ? 'bg-white/20 text-white'
+                  : 'border border-[#DCD6C8] bg-white text-[#30312E]'
+              )}
+            >
+              {briefEvidenceCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobilePane('extraction')}
+            className={cn(
+              'flex min-h-[40px] items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold transition-all',
+              mobilePane === 'extraction'
+                ? 'bg-[#0E5A54] text-white shadow-2xs'
+                : 'text-[#686862] hover:text-[#30312E]'
+            )}
+          >
+            <span>Extraction</span>
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none',
+                mobilePane === 'extraction'
+                  ? 'bg-white/20 text-white'
+                  : 'border border-[#DCD6C8] bg-white text-[#30312E]'
+              )}
+            >
+              {briefState.requirements.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobilePane('questions')}
+            className={cn(
+              'flex min-h-[40px] items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold transition-all',
+              mobilePane === 'questions'
+                ? 'bg-[#0E5A54] text-white shadow-2xs'
+                : 'text-[#686862] hover:text-[#30312E]'
+            )}
+          >
+            <span>Questions</span>
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none',
+                mobilePane === 'questions'
+                  ? 'bg-white/20 text-white'
+                  : openQuestions > 0
+                    ? 'border border-[#F5C7B8] bg-[#FDF1ED] text-[#C85A3B]'
+                    : 'border border-[#DCD6C8] bg-white text-[#0E5A54]'
+              )}
+            >
+              {openQuestions}
+            </span>
+          </button>
+        </div>
+      </nav>
 
       {clientSyncNotice && (
         <div className="flex items-center justify-between gap-3 border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-900">
@@ -287,9 +375,14 @@ function ForensicWorkspace({ workspace }) {
       )}
 
       {/* 3-Column Workspace: Input (32%) | AI Extraction (38%) | Questions (30%) */}
-      <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[32%_38%_30%]">
+      <main className="flex-1 lg:grid lg:min-h-0 lg:grid-cols-[32%_38%_30%]">
         {/* Column 1: Client Brief Input & Indexed Evidence */}
         <EvidenceViewer
+          className={
+            mobilePane === 'brief'
+              ? 'flex min-h-[calc(100dvh-7.25rem)] lg:min-h-0'
+              : 'hidden lg:flex'
+          }
           messages={briefState.rawMessages}
           quotes={briefState.quotes}
           vagueTerms={briefState.vague_terms || []}
@@ -302,21 +395,45 @@ function ForensicWorkspace({ workspace }) {
         />
 
         {/* Column 2: AI Extraction (4-Tab Workspace) */}
-        <section className="flex min-h-0 flex-col border-b border-[#EAE6DC] bg-[#FAF8F3] lg:border-r lg:border-b-0">
+        <section
+          className={cn(
+            'flex-col border-b border-[#EAE6DC] bg-[#FAF8F3] lg:min-h-0 lg:border-r lg:border-b-0',
+            mobilePane === 'extraction'
+              ? 'flex min-h-[calc(100dvh-7.25rem)] lg:min-h-0'
+              : 'hidden lg:flex'
+          )}
+        >
           <Tabs
             value={activeTab}
             onValueChange={setActiveTab}
-            className="flex min-h-0 flex-1 flex-col gap-0"
+            className="flex flex-1 flex-col gap-0 lg:min-h-0"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE6DC] bg-white/70 px-4 py-2.5">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-2 border-b border-[#EAE6DC] bg-white/70 px-3 py-2.5 sm:px-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[#30312E]">
                   2. AI Extraction
                 </h2>
-                <TabsList className="h-8 border border-[#EAE6DC] bg-[#F3EFE6] p-0.5">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={handleCopyBrief}
+                  className="min-h-[36px] border-[#DCD6C8] bg-white px-2.5 text-xs font-medium text-[#30312E] hover:bg-[#F3EFE6] lg:hidden"
+                >
+                  {copiedBrief ? (
+                    <Check className="size-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="size-3.5 text-[#686862]" />
+                  )}
+                  <span>{copiedBrief ? 'Copied!' : 'Copy Brief'}</span>
+                </Button>
+              </div>
+
+              <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                <TabsList className="no-scrollbar flex h-auto w-full justify-start gap-1.5 overflow-x-auto whitespace-nowrap border border-[#EAE6DC] bg-[#F3EFE6] p-1 lg:h-8 lg:w-auto lg:p-0.5">
                   <TabsTrigger
                     value="extracted"
-                    className="h-7 px-2.5 text-xs text-[#686862] data-[state=active]:bg-white data-[state=active]:text-[#30312E] data-[state=active]:shadow-2xs"
+                    className="min-h-[36px] shrink-0 px-2.5 text-xs text-[#686862] data-[state=active]:bg-white data-[state=active]:text-[#30312E] data-[state=active]:shadow-2xs lg:min-h-0 lg:h-7"
                   >
                     Extracted
                     <Badge
@@ -328,13 +445,13 @@ function ForensicWorkspace({ workspace }) {
                   </TabsTrigger>
                   <TabsTrigger
                     value="editable-brief"
-                    className="h-7 px-2.5 text-xs text-[#686862] data-[state=active]:bg-white data-[state=active]:text-[#30312E] data-[state=active]:shadow-2xs"
+                    className="min-h-[36px] shrink-0 px-2.5 text-xs text-[#686862] data-[state=active]:bg-white data-[state=active]:text-[#30312E] data-[state=active]:shadow-2xs lg:min-h-0 lg:h-7"
                   >
                     Editable Brief
                   </TabsTrigger>
                   <TabsTrigger
                     value="deliverables"
-                    className="h-7 px-2.5 text-xs text-[#686862] data-[state=active]:bg-white data-[state=active]:text-[#30312E] data-[state=active]:shadow-2xs"
+                    className="min-h-[36px] shrink-0 px-2.5 text-xs text-[#686862] data-[state=active]:bg-white data-[state=active]:text-[#30312E] data-[state=active]:shadow-2xs lg:min-h-0 lg:h-7"
                   >
                     Deliverables
                     <Badge
@@ -346,7 +463,7 @@ function ForensicWorkspace({ workspace }) {
                   </TabsTrigger>
                   <TabsTrigger
                     value="conflicts"
-                    className="h-7 px-2.5 text-xs text-[#686862] data-[state=active]:bg-white data-[state=active]:text-[#30312E] data-[state=active]:shadow-2xs"
+                    className="min-h-[36px] shrink-0 px-2.5 text-xs text-[#686862] data-[state=active]:bg-white data-[state=active]:text-[#30312E] data-[state=active]:shadow-2xs lg:min-h-0 lg:h-7"
                   >
                     Conflicts
                     <Badge
@@ -361,26 +478,26 @@ function ForensicWorkspace({ workspace }) {
                     </Badge>
                   </TabsTrigger>
                 </TabsList>
-              </div>
 
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={handleCopyBrief}
-                className="h-7 border-[#DCD6C8] bg-white px-2.5 text-xs font-medium text-[#30312E] hover:bg-[#F3EFE6]"
-              >
-                {copiedBrief ? (
-                  <Check className="size-3.5 text-emerald-600" />
-                ) : (
-                  <Copy className="size-3.5 text-[#686862]" />
-                )}
-                <span>{copiedBrief ? 'Copied!' : 'Copy Brief'}</span>
-              </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={handleCopyBrief}
+                  className="hidden h-7 shrink-0 border-[#DCD6C8] bg-white px-2.5 text-xs font-medium text-[#30312E] hover:bg-[#F3EFE6] lg:inline-flex"
+                >
+                  {copiedBrief ? (
+                    <Check className="size-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="size-3.5 text-[#686862]" />
+                  )}
+                  <span>{copiedBrief ? 'Copied!' : 'Copy Brief'}</span>
+                </Button>
+              </div>
             </div>
 
-            <ScrollArea className="flex-1 min-h-0">
-              <div className="p-4">
+            <ScrollArea className="lg:flex-1 lg:min-h-0">
+              <div className="p-3 sm:p-4">
                 <TabsContent value="extracted" className="mt-0">
                   <BriefPanel
                     requirements={briefState.requirements}
@@ -437,7 +554,14 @@ function ForensicWorkspace({ workspace }) {
         </section>
 
         {/* Column 3: Clarification Questions (Right End) */}
-        <section className="flex min-h-0 flex-col bg-[#F3EFE6]/55">
+        <section
+          className={cn(
+            'flex-col bg-[#F3EFE6]/55 lg:min-h-0',
+            mobilePane === 'questions'
+              ? 'flex min-h-[calc(100dvh-7.25rem)] lg:min-h-0'
+              : 'hidden lg:flex'
+          )}
+        >
           <div className="flex items-center justify-between border-b border-[#EAE6DC] bg-white/70 px-4 py-3">
             <div className="flex items-center gap-2">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[#30312E]">
@@ -456,8 +580,8 @@ function ForensicWorkspace({ workspace }) {
             </div>
           </div>
 
-          <ScrollArea className="flex-1 min-h-0">
-            <div className="p-4">
+          <ScrollArea className="lg:flex-1 lg:min-h-0">
+            <div className="p-3 sm:p-4">
               <QuestionsPanel
                 questions={briefState.questions}
                 onHoverCard={handleHoverCard}

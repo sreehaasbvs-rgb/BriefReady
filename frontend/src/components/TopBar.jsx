@@ -5,6 +5,7 @@ import {
   Eye,
   FileCode2,
   FileText,
+  MoreHorizontal,
   RefreshCw,
   Sparkles,
   Wrench,
@@ -64,15 +65,15 @@ export function TopBar({
         : '[&_[data-slot=progress-indicator]]:bg-rose-400';
 
   return (
-    <header className="sticky top-0 z-40 h-14 border-b border-white/15 bg-[#0E5A54] text-white">
-      <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-4">
+    <header className="sticky top-0 z-30 h-14 border-b border-white/15 bg-[#0E5A54] text-white">
+      <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
         {/* Left: Coral Brand Badge + Wordmark + Frosted LIVE SYNC */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-md bg-[#E77B5B] text-white">
               <Sparkles className="size-3.5" />
             </span>
-            <span className="text-sm font-bold tracking-tight text-white sm:text-base">
+            <span className="truncate text-sm font-bold tracking-tight text-white sm:text-base">
               BriefReady
             </span>
           </div>
@@ -107,7 +108,19 @@ export function TopBar({
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Mobile Readiness Pill (< md) */}
+          <span
+            aria-label={`Readiness ${readinessScore}%`}
+            className={cn(
+              'inline-flex md:hidden items-center rounded-full border border-white/15 bg-white/[0.08] px-2 py-1 font-mono text-[11px] font-semibold tabular-nums',
+              scoreColor
+            )}
+          >
+            {readinessScore}%
+          </span>
+
+          {/* Desktop Demo Tools */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -140,20 +153,71 @@ export function TopBar({
             </DropdownMenuContent>
           </DropdownMenu>
 
+          {/* Mobile Overflow Menu (< sm) */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="More workspace actions"
+                className="inline-flex sm:hidden size-10 border-white/20 bg-white/10 p-2 text-white hover:bg-white/20 hover:text-white"
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-56 border-[#EAE6DC] bg-white text-[#30312E]"
+            >
+              <DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-[#91908A]">
+                Actions
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onToggleClientView} className="min-h-[40px] cursor-pointer text-xs">
+                <Eye className="size-3.5 text-[#686862]" />
+                {isClientView ? 'Switch to Agency View' : 'Switch to Client View'}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleCopyLink} className="min-h-[40px] cursor-pointer text-xs">
+                {copied ? (
+                  <Check className="size-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="size-3.5 text-[#686862]" />
+                )}
+                {copied ? 'Client Link Copied' : 'Copy Client Link'}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onOpenReport} className="min-h-[40px] cursor-pointer text-xs">
+                <FileCode2 className="size-3.5 text-[#E77B5B]" />
+                Export Developer Report
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-[#91908A]">
+                Workspace Helpers
+              </DropdownMenuLabel>
+              <DropdownMenuItem onClick={onLoadSample} className="min-h-[40px] cursor-pointer text-xs">
+                <FileText className="size-3.5 text-[#686862]" />
+                Load Sample Brief
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onSimulateReply} className="min-h-[40px] cursor-pointer text-xs">
+                <Sparkles className="size-3.5 text-[#E77B5B]" />
+                Simulate Client Reply
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Secondary Buttons (sm+ only) */}
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={onToggleClientView}
             className={cn(
-              'border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white',
+              'hidden sm:inline-flex border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white',
               isClientView && 'border-[#E77B5B] bg-[#E77B5B]/25 text-white'
             )}
           >
             <Eye className="size-3.5" />
-            <span className="hidden sm:inline">
-              {isClientView ? 'Agency View' : 'Client View'}
-            </span>
+            <span>{isClientView ? 'Agency View' : 'Client View'}</span>
           </Button>
 
           <Button
@@ -161,16 +225,14 @@ export function TopBar({
             variant="outline"
             size="sm"
             onClick={handleCopyLink}
-            className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            className="hidden sm:inline-flex border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
           >
             {copied ? (
               <Check className="size-3.5 text-emerald-300" />
             ) : (
               <Copy className="size-3.5 text-white/80" />
             )}
-            <span className="hidden sm:inline">
-              {copied ? 'Copied' : 'Copy Client Link'}
-            </span>
+            <span>{copied ? 'Copied' : 'Copy Client Link'}</span>
           </Button>
 
           <Button
@@ -178,11 +240,11 @@ export function TopBar({
             variant="outline"
             size="sm"
             onClick={onOpenReport}
-            className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            className="hidden sm:inline-flex border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
           >
             <FileCode2 className="size-3.5 text-[#F5B09B]" />
             <span className="hidden xl:inline">Export Developer Report</span>
-            <span className="xl:hidden hidden sm:inline">Report</span>
+            <span className="xl:hidden">Report</span>
           </Button>
 
           <Button
@@ -190,15 +252,18 @@ export function TopBar({
             size="sm"
             onClick={onReAudit}
             disabled={isAuditing}
+            aria-label={isAuditing ? 'Auditing brief' : 'Re-Audit brief'}
             className={cn(
-              'relative bg-[#E77B5B] text-white hover:bg-[#D66949] font-semibold transition-all',
+              'relative min-h-[40px] sm:min-h-0 bg-[#E77B5B] px-2.5 sm:px-3 text-white hover:bg-[#D66949] font-semibold transition-all',
               hasPendingClientAnswers &&
                 !isAuditing &&
                 'ring-2 ring-emerald-400/90 ring-offset-2 ring-offset-[#0E5A54]'
             )}
           >
-            <RefreshCw className={cn('size-3.5', isAuditing && 'animate-spin')} />
-            <span>{isAuditing ? 'Auditing...' : 'Re-Audit'}</span>
+            <RefreshCw className={cn('size-3.5 shrink-0', isAuditing && 'animate-spin')} />
+            <span className="hidden min-[380px]:inline">
+              {isAuditing ? 'Auditing...' : 'Re-Audit'}
+            </span>
             {hasPendingClientAnswers && !isAuditing && (
               <span className="absolute -top-1 -right-1 flex size-2.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-85" />
