@@ -1,27 +1,90 @@
 import re
 from typing import Any
 
+_INFRASTRUCTURE_PATTERN = re.compile(
+    r"\b(?:domain(?:\s+name)?|hosting(?:\s+account)?|web\s+host|server|cloud|aws|gcp|azure|vercel|netlify|heroku|docker|kubernetes|ci/cd|deploy(?:ment)?|dns|ssl\s+certificate|staging|production\s+environment)\b",
+    re.IGNORECASE,
+)
+
+_TECHNICAL_PATTERN = re.compile(
+    r"\b(?:api|rest|graphql|webhook|database|sql|sqlite|postgres(?:ql)?|mysql|mongodb|redis|stripe|paypal|razorpay|oauth|sso|jwt|third-?party|integrat\w+|sdk|backend|frontend|architecture)\b",
+    re.IGNORECASE,
+)
+
+_UI_UX_CONCRETE_PATTERN = re.compile(
+    r"\b(?:dark\s+mode|light\s+mode|minimalist|color\s*(?:palette|scheme)|colours?|warm\s+colou?rs?|brand(?:ing)?|logo|typography|fonts?|layout|wireframe|theme|visual\s+style|navigation\s+(?:bar|menu)|hero\s+section)\b",
+    re.IGNORECASE,
+)
+
+_CONSTRAINT_PATTERN = re.compile(
+    r"\b(?:budget|fixed\s+budget|cost\s+limit|deadline|timeline|launch\s+(?:date|asap|as\s+soon\s+as\s+possible)|as\s+soon\s+as\s+possible|within\s+\d+\s+(?:days?|weeks?|months?)|gdpr|hipaa|soc\s*2|compliance|compliant|out\s+of\s+scope|not\s+required)\b",
+    re.IGNORECASE,
+)
+
+_BUSINESS_PATTERN = re.compile(
+    r"\b(?:own\s+a\s+(?:small\s+)?(?:business|cafe|restaurant|shop|store|salon|studio|clinic|agency)|business\s+(?:website|model|goal|objective)|target\s+(?:audience|market|customers?)|revenue|monetization|pricing\s+model)\b",
+    re.IGNORECASE,
+)
+
 _NON_FUNCTIONAL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("performance/latency", re.compile(r"\b(?:fast|speed|latency|response time|load time|throughput|milliseconds?|seconds?|ms|scalable|scalability|concurrent|performance)\b", re.IGNORECASE)),
     ("security/privacy", re.compile(r"\b(?:encrypt(?:ed|ion)?|ssl|tls|https|gdpr|hipaa|soc\s*2|compliance|compliant|secure|security|vulnerability|plain-?text)\b", re.IGNORECASE)),
     ("availability/reliability", re.compile(r"\b(?:uptime|availability|available|downtime|fault-?tolerant|backup|recovery|reliable|reliability)\b|\b99(?:\.\d+)?%", re.IGNORECASE)),
-    ("usability/accessibility", re.compile(r"\b(?:accessible|accessibility|wcag|responsive|mobile-?friendly|user-?friendly)\b", re.IGNORECASE)),
+    ("usability/accessibility", re.compile(r"\b(?:accessible|accessibility|wcag|responsive|mobile-?friendly|mobile\s+phones?|smartphones?|tablets?|work\s+properly\s+on\s+mobile|easy\s+to\s+use\s+on\s+a\s+phone|user-?friendly)\b", re.IGNORECASE)),
     ("compatibility/maintainability", re.compile(r"\b(?:cross-?browser|cross-?platform|maintainable|modular|auditability)\b", re.IGNORECASE)),
 ]
 
+_VAGUE_UI_PATTERN = re.compile(
+    r"\b(?:modern|nice|good|better|attractive|clean|cool|sleek|awesome)\b",
+    re.IGNORECASE,
+)
+
 _FUNCTIONAL_PATTERN = re.compile(
-    r"\b(?:register|sign\s*up|log\s*in|login|log\s*out|logout|authenticate|create|edit|update|delete|remove|view|display|show|export|import|upload|download|search|filter|sort|send|receive|notify|notification|approve|reject|manage|assign|book|schedule|reschedule|reserve|pay|purchase|buy|sell|order|browse|checkout|calculate|generate|track|submit|reset|share|watch|grade|post|pick|choose|block|check|type)\b",
+    r"\b(?:register|sign\s*up|log\s*in|login|log\s*out|logout|authenticate|create|edit|update|delete|remove|view|display|show|see|know|export|import|upload|download|search|filter|sort|send|receive|notify|notification|approve|reject|manage|assign|book|schedule|reschedule|reserve|pay|purchase|buy|sell|order|browse|checkout|calculate|generate|track|submit|reset|share|watch|grade|post|pick|choose|block|check|type)\b",
     re.IGNORECASE,
 )
 
 
-def _classify_statement(statement: str) -> tuple[str, str]:
-    """Classify a single requirement statement into Functional, Non-functional, or Unclear."""
+def _classify_statement(statement: str, context: str = "") -> tuple[str, str]:
+    """Classify a single requirement statement using full context rather than isolated keywords."""
+    full_text = f"{statement} {context}".strip()
+
+    # 1. Explicit infrastructure / deployment context (checked before generic keywords like 'account')
+    if _INFRASTRUCTURE_PATTERN.search(statement) or (
+        context and _INFRASTRUCTURE_PATTERN.search(context) and not _FUNCTIONAL_PATTERN.search(statement)
+    ):
+        return (
+            "Infrastructure",
+            "Relates to domain, hosting, server, or deployment infrastructure.",
+        )
+
+    # 2. Explicit constraints (budget, timeline, launch deadlines, compliance, exclusions)
+    if _CONSTRAINT_PATTERN.search(statement):
+        return (
+            "Constraint",
+            "Defines a project constraint such as budget, timeline, compliance, or scope boundary.",
+        )
+
     nfr_matches = [
         label for label, pattern in _NON_FUNCTIONAL_PATTERNS if pattern.search(statement)
     ]
     fr_matches = _FUNCTIONAL_PATTERN.findall(statement)
 
+    # 3. Concrete UI/UX specifications (colors, theme, layout, branding)
+    if _UI_UX_CONCRETE_PATTERN.search(statement) and not fr_matches:
+        return (
+            "UI/UX",
+            "Specifies concrete visual design, layout, branding, or user interface styling.",
+        )
+
+    # 4. Technical architecture / API / database / integration specifications
+    if _TECHNICAL_PATTERN.search(statement) and not fr_matches:
+        return (
+            "Technical",
+            "Specifies technical architecture, database, API, or third-party integration details.",
+        )
+
+    # 5. Non-functional quality attributes (responsive, security, uptime, performance)
     if nfr_matches and not fr_matches:
         matched = ", ".join(nfr_matches)
         return (
@@ -29,6 +92,7 @@ def _classify_statement(statement: str) -> tuple[str, str]:
             f"Matches non-functional quality attribute(s): {matched}.",
         )
 
+    # 6. Functional behaviors
     if fr_matches and not nfr_matches:
         unique_actions = ", ".join(dict.fromkeys(action.lower() for action in fr_matches))
         return (
@@ -36,10 +100,30 @@ def _classify_statement(statement: str) -> tuple[str, str]:
             f"Describes specific system or user behavior: {unique_actions}.",
         )
 
+    # 7. Mixed functional + non-functional indicators
     if fr_matches and nfr_matches:
+        # If it is a vague speed/quality word like "fast", keep Unclear for clarification
+        if "performance/latency" in nfr_matches and re.search(r"\bfast\b", statement, re.IGNORECASE):
+            return (
+                "Unclear",
+                "Contains both functional behavior and non-functional quality indicators; needs clarification or splitting.",
+            )
+        # If it combines UI/UX responsiveness with a vague adjective (e.g. "look attractive and work properly on mobile phones")
+        if _VAGUE_UI_PATTERN.search(statement):
+            return (
+                "Unclear",
+                "Contains both vague visual expectations and concrete quality attributes; needs clarification.",
+            )
         return (
             "Unclear",
             "Contains both functional behavior and non-functional quality indicators; needs clarification or splitting.",
+        )
+
+    # 8. Business context / goals (only when not a vague quality phrase)
+    if _BUSINESS_PATTERN.search(statement) and not _VAGUE_UI_PATTERN.search(statement):
+        return (
+            "Business",
+            "Describes business context, domain background, or commercial objectives.",
         )
 
     return (
@@ -49,10 +133,11 @@ def _classify_statement(statement: str) -> tuple[str, str]:
 
 
 def classify_requirements(extracted: dict[str, Any] | None) -> dict[str, Any]:
-    """Classify extracted requirements into Functional, Non-functional, or Unclear.
+    """Classify extracted requirements using full context.
 
-    Preserves requirement IDs, original statements, and supporting source_sentence
-    evidence without modifying the original meaning.
+    Supports Functional, Non-functional, UI/UX, Business, Technical,
+    Infrastructure, Constraint, and Unclear categories while preserving
+    requirement IDs, original statements, and supporting source_sentence evidence.
     """
     if not extracted:
         return {
@@ -72,11 +157,12 @@ def classify_requirements(extracted: dict[str, Any] | None) -> dict[str, Any]:
         req_id = req.get("id", "")
         statement = req.get("statement", "")
         source_sentence = req.get("source_sentence", "")
+        context = req.get("context", "")
 
         if not isinstance(statement, str) or not statement.strip():
             continue
 
-        category, reason = _classify_statement(statement)
+        category, reason = _classify_statement(statement, context=str(context or ""))
         classified.append(
             {
                 "id": req_id,

@@ -15,6 +15,7 @@ from app.schemas.project import (
 )
 from app.services.reanalysis_service import (
     get_latest_reanalysis,
+    interpret_answer_in_context,
     run_post_clarification_reanalysis,
 )
 
@@ -33,10 +34,6 @@ _KNOWN_TECHNOLOGIES: tuple[str, ...] = (
     "MySQL",
     "MongoDB",
     "Redis",
-    "Stripe",
-    "PayPal",
-    "Razorpay",
-    "UPI",
     "OAuth",
     "SSO",
     "JWT",
@@ -48,8 +45,25 @@ _KNOWN_TECHNOLOGIES: tuple[str, ...] = (
     "Docker",
     "Kubernetes",
     "HTTPS",
-    "WhatsApp",
-    "Google Calendar",
+)
+
+_KNOWN_INTEGRATIONS: tuple[tuple[str, str], ...] = (
+    ("Stripe", "Payment gateway integration (Stripe)"),
+    ("PayPal", "Payment gateway integration (PayPal)"),
+    ("Razorpay", "Payment gateway integration (Razorpay)"),
+    ("UPI", "Payment method support (UPI)"),
+    ("Credit or debit card", "Payment method support (Credit/Debit Card)"),
+    ("Cash on delivery", "Payment method support (Cash on Delivery)"),
+    ("Net banking", "Payment method support (Net Banking)"),
+    ("WhatsApp", "Messaging/notification channel integration (WhatsApp)"),
+    ("Google Calendar", "Calendar synchronization integration (Google Calendar)"),
+    ("Twilio", "SMS/communication integration (Twilio)"),
+    ("SendGrid", "Email delivery integration (SendGrid)"),
+)
+
+_SECURITY_NFR_PATTERN = re.compile(
+    r"\b(?:encrypt|ssl|tls|https|gdpr|hipaa|soc\s*2|security|privacy|sensitive|plain-?text|auth|csrf|rate limit)\b",
+    re.IGNORECASE,
 )
 
 _UI_DESIGN_PATTERN = re.compile(
@@ -91,32 +105,102 @@ def _to_actionable_requirement(statement: str) -> tuple[str, bool]:
 
     if " -> " in cleaned:
         question_part, answer_part = cleaned.split(" -> ", 1)
-        q_lower = question_part.lower()
-        answer_clean = re.sub(r"^other:\s*", "", answer_part.strip(), flags=re.IGNORECASE).strip()
-
-        if any(k in q_lower for k in ("pay", "payment")):
-            return f"Support customer payments via {answer_clean}", False
-        if any(k in q_lower for k in ("access the website", "sign in", "login", "account")):
-            return f"Configure user access model: {answer_clean}", False
-        if any(k in q_lower for k in ("access levels", "team members", "admins", "roles")):
-            return f"Implement role and permission levels: {answer_clean}", False
-        if any(k in q_lower for k in ("save or upload", "files", "storage")):
-            return f"Support saving and storing: {answer_clean}", False
-        if any(k in q_lower for k in ("receive updates", "notified", "notifications")):
-            return f"Send customer notifications via {answer_clean}", False
-        if any(k in q_lower for k in ("connected to", "tools or services", "integrat")):
-            return f"Integrate external service(s): {answer_clean}", False
-        if any(k in q_lower for k in ("domain", "hosting")):
-            return f"Deployment and hosting configuration: {answer_clean}", False
-        if any(k in q_lower for k in ("update the content", "after launch")):
-            return f"Post-launch content workflow: {answer_clean}", False
-        return f"Implement client-confirmed requirement: {answer_clean}", False
+        actionable, _, is_excluded = interpret_answer_in_context(question_part, answer_part)
+        return actionable, is_excluded
 
     if "?" in cleaned:
         stripped = re.sub(r"\?$", "", cleaned).strip()
         return f"Clarified scope item: {stripped}", False
 
     return cleaned, False
+
+
+_DEDUP_STOP_WORDS = {
+    "the", "a", "an", "to", "for", "of", "and", "or", "in", "on", "is", "are",
+    "be", "should", "must", "can", "will", "would", "want", "need", "able",
+    "support", "implement", "provide", "client", "confirmed", "customers", "users",
+}
+
+
+def _dedup_tokens(text: str) -> set[str]:
+    return {
+        t
+        for t in re.findall(r"[a-z0-9]+", text.lower())
+        if t not in _DEDUP_STOP_WORDS and len(t) > 2
+    }
+
+
+def _is_duplicate_text(candidate: str, seen_texts: set[str], seen_token_sets: list[set[str]]) -> bool:
+    norm = re.sub(r"\s+", " ", candidate).strip().rstrip(".!?").lower()
+    if not norm or norm in seen_texts:
+        return True
+    tokens = _dedup_tokens(norm)
+    if tokens:
+        for prev in seen_token_sets:
+            if prev and len(tokens & prev) / max(len(tokens), len(prev)) >= 0.78:
+                return True
+    seen_texts.add(norm)
+    if tokens:
+        seen_token_sets.append(tokens)
+    return False
+
+
+def _extract_explicit_integrations(
+    evidence_sources: list[tuple[str, str]],
+) -> list[dict[str, str]]:
+    """Identify payment methods and external service integrations from client text."""
+    found: list[dict[str, str]] = []
+    seen: set[str] = set()
+
+    for name, label in _KNOWN_INTEGRATIONS:
+        pattern = re.compile(rf"\b{re.escape(name)}\b", re.IGNORECASE)
+        for text, source_label in evidence_sources:
+            if pattern.search(text):
+                key = name.lower()
+                if key not in seen:
+                    seen.add(key)
+                    found.append(
+                        {
+                            "statement": label,
+                            "integration": name,
+                            "evidence": source_label,
+                        }
+                    )
+                break
+    return found
+
+
+def _build_concise_overview(
+    project_name: str | None,
+    original_description: str,
+    business_reqs: list[dict[str, Any]],
+    functional_count: int,
+    ui_count: int,
+    tech_count: int,
+    pending_count: int,
+) -> str:
+    """Build a concise 1-2 sentence executive overview without repeating the full brief."""
+    first_sentence = re.split(r"(?<=[.!?])\s+", original_description.strip())[0].strip()
+    if len(first_sentence) > 140:
+        first_sentence = first_sentence[:137].rstrip() + "..."
+    lead = business_reqs[0]["statement"] if business_reqs else first_sentence
+    title_prefix = f"{project_name}: " if project_name else ""
+    parts = [f"{title_prefix}{lead.rstrip('.')}."]
+    scope_bits: list[str] = []
+    if functional_count:
+        scope_bits.append(f"{functional_count} core functional requirement(s)")
+    if ui_count:
+        scope_bits.append(f"{ui_count} UI/UX specification(s)")
+    if tech_count:
+        scope_bits.append(f"{tech_count} technical/infrastructure item(s)")
+    if scope_bits:
+        status_note = (
+            f" {pending_count} decision(s) remain pending client confirmation."
+            if pending_count
+            else " All tracked client decisions are confirmed."
+        )
+        parts.append(f"Confirmed scope covers {', '.join(scope_bits)}.{status_note}")
+    return " ".join(parts)
 
 
 def _extract_explicit_technologies(
@@ -201,8 +285,14 @@ def generate_execution_report(
 
     functional_reqs: list[dict[str, Any]] = []
     non_functional_reqs: list[dict[str, Any]] = []
+    infrastructure_reqs: list[dict[str, Any]] = []
+    technical_reqs: list[dict[str, Any]] = []
+    business_reqs: list[dict[str, Any]] = []
+    constraint_reqs: list[dict[str, Any]] = []
     ui_design_reqs: list[dict[str, str]] = []
     seen_ui: set[str] = set()
+    seen_req_texts: set[str] = set()
+    seen_req_token_sets: list[set[str]] = []
     evidence_sources: list[tuple[str, str]] = [
         (project.original_description, f"Original description: {project.original_description}")
     ]
@@ -210,44 +300,76 @@ def generate_execution_report(
     def _maybe_add_ui(text: str, evidence: str) -> None:
         if _UI_DESIGN_PATTERN.search(text):
             norm = text.strip().lower()
+            if norm in seen_ui:
+                return
+            tokens = _dedup_tokens(norm)
+            if tokens and any(
+                len(tokens & _dedup_tokens(existing["requirement"])) / max(len(tokens), 1) >= 0.7
+                for existing in ui_design_reqs
+            ):
+                return
+            seen_ui.add(norm)
+            ui_design_reqs.append({"requirement": text.strip(), "evidence": evidence})
+
+    def _route_requirement(category: str, entry: dict[str, Any]) -> None:
+        stmt = entry["statement"]
+        if _is_duplicate_text(stmt, seen_req_texts, seen_req_token_sets):
+            return
+
+        if category == "Non-functional":
+            non_functional_reqs.append(entry)
+            _maybe_add_ui(stmt, entry["evidence"])
+        elif category == "UI/UX":
+            norm = stmt.strip().lower()
             if norm not in seen_ui:
                 seen_ui.add(norm)
-                ui_design_reqs.append({"requirement": text.strip(), "evidence": evidence})
+                ui_design_reqs.append({"requirement": stmt.strip(), "evidence": entry["evidence"]})
+        elif category == "Infrastructure":
+            infrastructure_reqs.append(entry)
+        elif category == "Technical":
+            technical_reqs.append(entry)
+        elif category == "Constraint":
+            constraint_reqs.append(entry)
+        elif category == "Business":
+            business_reqs.append(entry)
+        else:
+            functional_reqs.append(entry)
+            _maybe_add_ui(stmt, entry["evidence"])
 
     if reanalysis is not None:
         for req in reanalysis.updated_requirements:
             if req.get("validation_status") in {"Supported", "Confirmed"}:
+                clarification = req.get("client_clarification")
+                stmt = req["requirement_text"]
+                if clarification and req.get("category") not in {"UI/UX", "Non-functional"}:
+                    # Merge clarification context cleanly without creating a second requirement
+                    stmt = f"{stmt.rstrip('.')} ({clarification})"
                 entry = {
-                    "statement": req["requirement_text"],
+                    "statement": stmt,
                     "status": req["validation_status"],
                     "evidence": req["supporting_evidence"],
-                    "client_clarification": req.get("client_clarification"),
+                    "client_clarification": clarification,
                 }
-                if req.get("category") == "Non-functional":
-                    non_functional_reqs.append(entry)
-                elif req.get("category") == "Functional":
-                    functional_reqs.append(entry)
-                _maybe_add_ui(req["requirement_text"], req["supporting_evidence"])
-                if req.get("client_clarification"):
+                _route_requirement(req.get("category") or "Functional", entry)
+                if clarification:
                     _maybe_add_ui(
-                        req["client_clarification"],
-                        f"Client clarification: {req['client_clarification']}",
+                        clarification,
+                        f"Client clarification: {clarification}",
                     )
 
         for conf in reanalysis.newly_confirmed_requirements:
+            # Skip items that already elaborated an existing requirement in updated_requirements
+            if conf.get("is_elaboration") or conf.get("related_requirement_id") is not None:
+                continue
             actionable_stmt, is_excluded = _to_actionable_requirement(conf["statement"])
             entry = {
                 "statement": actionable_stmt,
                 "status": conf["status"],
                 "evidence": conf["supporting_evidence"],
                 "is_client_confirmed": True,
-                "is_excluded": is_excluded,
+                "is_excluded": is_excluded or bool(conf.get("is_excluded")),
             }
-            if conf.get("category") == "Non-functional":
-                non_functional_reqs.append(entry)
-            else:
-                functional_reqs.append(entry)
-            _maybe_add_ui(actionable_stmt, conf["supporting_evidence"])
+            _route_requirement(conf.get("category") or "Functional", entry)
 
         for ref in reanalysis.client_response_references:
             evidence_sources.append(
@@ -281,11 +403,7 @@ def generate_execution_report(
                     "evidence": req.supporting_evidence,
                     "client_clarification": None,
                 }
-                if req.category == "Non-functional":
-                    non_functional_reqs.append(entry)
-                elif req.category == "Functional":
-                    functional_reqs.append(entry)
-                _maybe_add_ui(req.requirement_text, req.supporting_evidence)
+                _route_requirement(req.category or "Functional", entry)
 
         remaining_missing = [
             {
@@ -320,15 +438,58 @@ def generate_execution_report(
         ]
 
     explicit_techs = _extract_explicit_technologies(evidence_sources)
+    explicit_integrations = _extract_explicit_integrations(evidence_sources)
 
-    # 1. Project Overview (concise)
+    # Deduplicate pending client decisions: remove already-answered questions and overlapping missing items
+    answered_q_texts = {
+        ref["question_text"].strip().lower()
+        for ref in (reanalysis.client_response_references if reanalysis is not None else [])
+        if ref.get("answer")
+    }
+    deduped_unanswered: list[dict[str, Any]] = []
+    seen_pending_texts: set[str] = set()
+    for q in unresolved_questions:
+        q_str = str(q.get("question") or q.get("statement") or "").strip()
+        q_norm = q_str.lower()
+        if not q_norm or q_norm in answered_q_texts or q_norm in seen_pending_texts:
+            continue
+        seen_pending_texts.add(q_norm)
+        deduped_unanswered.append(q)
+
+    deduped_missing: list[dict[str, Any]] = []
+    seen_missing_cats: set[str] = set()
+    for m in remaining_missing:
+        cat = str(m.get("category") or "").strip()
+        sugg = str(m.get("suggested_question") or "").strip().lower()
+        if cat.lower() in seen_missing_cats:
+            continue
+        if sugg and sugg in seen_pending_texts:
+            continue
+        seen_missing_cats.add(cat.lower())
+        deduped_missing.append(m)
+
+    # 1. Project Overview (concise executive summary, not raw brief dump)
+    active_functional = [r for r in functional_reqs if not r.get("is_excluded")]
+    resolved_proj_name = (
+        project_name.strip()
+        if project_name and project_name.strip()
+        else project.name
+    )
     project_overview = {
         "project_name": project_name.strip() if project_name and project_name.strip() else None,
-        "summary": project.original_description,
+        "summary": _build_concise_overview(
+            project_name=resolved_proj_name,
+            original_description=project.original_description,
+            business_reqs=business_reqs,
+            functional_count=len(active_functional),
+            ui_count=len(ui_design_reqs),
+            tech_count=len(non_functional_reqs) + len(infrastructure_reqs) + len(explicit_techs),
+            pending_count=len(deduped_unanswered) + len(deduped_missing),
+        ),
+        "business_context": [b["statement"] for b in business_reqs],
     }
 
     # 2. Features to Implement
-    active_functional = [r for r in functional_reqs if not r.get("is_excluded")]
     features_to_implement = [
         {
             "feature": r["statement"],
@@ -338,81 +499,163 @@ def generate_execution_report(
         for r in active_functional
     ]
 
-    # 5. Technical Requirements
-    integration_and_data = [
-        r
-        for r in (active_functional + non_functional_reqs)
-        if any(
-            kw in r["statement"].lower()
-            for kw in ("database", "storage", "api", "sync", "payment", "stripe", "paypal", "upi", "email", "integrat", "hosting")
-        )
+    # 5. Technical & Non-Functional Requirements (clearly separated)
+    seen_integ: set[str] = set()
+    integration_and_data: list[dict[str, Any]] = []
+    for item in list(technical_reqs) + explicit_integrations:
+        norm_i = item["statement"].strip().lower()
+        if norm_i not in seen_integ:
+            seen_integ.add(norm_i)
+            integration_and_data.append(item)
+
+    security_requirements = [
+        r for r in non_functional_reqs if _SECURITY_NFR_PATTERN.search(r["statement"])
     ]
+    performance_and_reliability = [
+        r for r in non_functional_reqs if not _SECURITY_NFR_PATTERN.search(r["statement"])
+    ]
+
     technical_requirements = {
         "technologies": explicit_techs,
         "non_functional_requirements": non_functional_reqs,
+        "performance_and_reliability": performance_and_reliability,
+        "security_requirements": security_requirements,
+        "infrastructure_and_deployment": infrastructure_reqs,
         "integrations_and_data": integration_and_data,
-        "unspecified_technical_details": [
-            {
-                "category": m["category"],
-                "description": m["description"],
-                "status": "Pending",
-            }
-            for m in remaining_missing
-        ],
+        "unspecified_technical_details": [],
     }
 
-    # 6. Deliverables
-    deliverables = [
+    # 6. Project-specific Deliverables
+    deliverables: list[dict[str, str]] = [
         {
-            "deliverable": "Implemented Core Features",
-            "scope": f"{len(active_functional)} confirmed functional requirement(s)",
-        },
-        {
-            "deliverable": "Quality & Security Controls",
-            "scope": f"{len(non_functional_reqs)} confirmed non-functional requirement(s)",
-        },
-        {
-            "deliverable": "Automated Test & Deployment Package",
-            "scope": "Verified endpoints, unit/integration tests, and environment config",
-        },
+            "deliverable": "Working Web Application" if "website" in project.original_description.lower() or "web" in project.original_description.lower() else "Working Application",
+            "scope": f"Implements {len(active_functional)} confirmed functional requirement(s)",
+        }
     ]
+    if ui_design_reqs:
+        deliverables.append(
+            {
+                "deliverable": "Responsive User Interface",
+                "scope": f"{len(ui_design_reqs)} confirmed UI/UX and responsiveness specification(s)",
+            }
+        )
+    if integration_and_data:
+        deliverables.append(
+            {
+                "deliverable": "Payment & External Integrations",
+                "scope": f"{len(integration_and_data)} confirmed payment/integration module(s)",
+            }
+        )
+    if any(re.search(r"\b(?:admin|dashboard|manage|update)\b", r["statement"], re.IGNORECASE) for r in active_functional):
+        deliverables.append(
+            {
+                "deliverable": "Admin & Content Management Interface",
+                "scope": "Self-service management of items, pricing, and operational data",
+            }
+        )
+    deliverables.append(
+        {
+            "deliverable": "Testing & Deployment Documentation",
+            "scope": (
+                "Automated tests, environment configuration, and hosting/domain deployment guide"
+                if infrastructure_reqs
+                else "Automated tests and deployment verification checklist"
+            ),
+        }
+    )
 
-    # 7. Development Tasks (ordered with dependencies, priorities, and descriptions)
+    # 7. Development Roadmap (project-specific grouped phases)
     development_tasks: list[dict[str, Any]] = [
         {
             "task_id": "T-01",
             "phase": "Setup",
             "priority": "High",
-            "title": "Set up project structure, database schema, and environment configuration",
-            "description": "Initialize repository layout, persistence models, and local/staging configuration.",
+            "title": "Project foundation and database",
+            "description": "Set up project structure, core data models, and environment configuration.",
             "dependencies": [],
             "order": 1,
         }
     ]
     order_counter = 2
-    for feat in active_functional:
+
+    workstreams: list[tuple[str, str, re.Pattern[str], str]] = [
+        (
+            "Authentication & Users",
+            "Authentication and user management",
+            re.compile(r"\b(?:register|sign\s*up|log\s*in|login|authentication|access\s+model|roles?|permissions?|rbac)\b", re.IGNORECASE),
+            "Implement user access control, authentication flows, and role permissions.",
+        ),
+        (
+            "Core Features",
+            "Core application features",
+            re.compile(r"\b(?:see|view|display|show|browse|know|menu|catalog|prices?|pricing|location|hours|profile|listing|landing|admin|dashboard|update|manage|edit|order|checkout|cart|book|reserve|schedule|appointment|fulfillment|pickup|delivery)\b", re.IGNORECASE),
+            "Build primary user-facing and administrative workflows.",
+        ),
+        (
+            "Integrations",
+            "Payment and external integrations",
+            re.compile(r"\b(?:pay|payment|stripe|paypal|razorpay|upi|notify|notification|email|sms|whatsapp|integrat|webhook|api|sync)\b", re.IGNORECASE),
+            "Integrate payment methods, notification channels, and external services.",
+        ),
+    ]
+
+    assigned_indices: set[int] = set()
+    for phase, title, pattern, base_desc in workstreams:
+        matched_stmts: list[str] = []
+        for idx, feat in enumerate(active_functional):
+            if idx in assigned_indices:
+                continue
+            if pattern.search(feat["statement"]):
+                assigned_indices.add(idx)
+                matched_stmts.append(feat["statement"])
+        if matched_stmts:
+            summary_items = "; ".join(matched_stmts[:3])
+            if len(matched_stmts) > 3:
+                summary_items += f"; +{len(matched_stmts) - 3} more"
+            development_tasks.append(
+                {
+                    "task_id": f"T-{order_counter:02d}",
+                    "phase": phase,
+                    "priority": "High",
+                    "title": title,
+                    "description": f"{base_desc} ({summary_items})",
+                    "related_requirements": matched_stmts,
+                    "dependencies": ["T-01"],
+                    "order": order_counter,
+                }
+            )
+            order_counter += 1
+
+    remaining_feats = [
+        feat["statement"]
+        for idx, feat in enumerate(active_functional)
+        if idx not in assigned_indices
+    ]
+    if remaining_feats:
         development_tasks.append(
             {
                 "task_id": f"T-{order_counter:02d}",
-                "phase": "Feature Build",
+                "phase": "Core Features",
                 "priority": "High",
-                "title": f"Implement: {feat['statement']}",
-                "description": f"Build and verify capability grounded in: {feat['evidence']}",
+                "title": "Domain-specific workflows",
+                "description": f"Implement remaining confirmed features: {'; '.join(remaining_feats[:3])}.",
+                "related_requirements": remaining_feats,
                 "dependencies": ["T-01"],
                 "order": order_counter,
             }
         )
         order_counter += 1
 
-    if non_functional_reqs:
+    if ui_design_reqs:
         development_tasks.append(
             {
                 "task_id": f"T-{order_counter:02d}",
-                "phase": "Hardening",
-                "priority": "Medium",
-                "title": "Implement confirmed non-functional, security, and uptime requirements",
-                "description": f"Enforce {len(non_functional_reqs)} confirmed quality and security constraint(s).",
-                "dependencies": [t["task_id"] for t in development_tasks if t["phase"] == "Feature Build"] or ["T-01"],
+                "phase": "UI/UX",
+                "priority": "High",
+                "title": "UI/UX implementation",
+                "description": f"Implement confirmed visual styling and responsive layouts ({len(ui_design_reqs)} specification(s)).",
+                "related_requirements": [u["requirement"] for u in ui_design_reqs],
+                "dependencies": ["T-01"],
                 "order": order_counter,
             }
         )
@@ -421,39 +664,39 @@ def generate_execution_report(
     development_tasks.append(
         {
             "task_id": f"T-{order_counter:02d}",
-            "phase": "Verification",
+            "phase": "Verification & Deployment",
             "priority": "Normal",
-            "title": "Run end-to-end tests and review unresolved items with client",
-            "description": "Verify implemented scope against confirmed requirements and close pending decisions.",
+            "title": "Testing, security and deployment",
+            "description": (
+                f"Verify {len(non_functional_reqs)} non-functional/security requirement(s), configure infrastructure ({'; '.join(i['statement'] for i in infrastructure_reqs)}), and run end-to-end tests."
+                if infrastructure_reqs
+                else "Verify non-functional/security requirements, run end-to-end tests, and deploy."
+            ),
             "dependencies": [development_tasks[-1]["task_id"]],
             "order": order_counter,
         }
     )
 
-    # 8. Dependencies and Constraints
+    # 8. Dependencies and Constraints (confirmed constraints only; pending decisions stay in section 9)
     dependencies_and_constraints: list[dict[str, str]] = []
-    for r in functional_reqs + non_functional_reqs:
-        if _CONSTRAINT_PATTERN.search(r["statement"]):
-            dependencies_and_constraints.append(
-                {
-                    "type": "Confirmed Constraint",
-                    "description": r["statement"],
-                    "evidence": r["evidence"],
-                }
-            )
-    for m in remaining_missing:
-        dependencies_and_constraints.append(
-            {
-                "type": "Pending Client Decision",
-                "description": f"{m['category']}: {m['description']}",
-                "evidence": "Unresolved missing information",
-            }
-        )
+    seen_constraints: set[str] = set()
+    for r in constraint_reqs + functional_reqs + non_functional_reqs:
+        if r in constraint_reqs or _CONSTRAINT_PATTERN.search(r["statement"]):
+            norm_c = r["statement"].strip().lower()
+            if norm_c not in seen_constraints:
+                seen_constraints.add(norm_c)
+                dependencies_and_constraints.append(
+                    {
+                        "type": "Confirmed Constraint",
+                        "description": r["statement"],
+                        "evidence": r["evidence"],
+                    }
+                )
 
-    # 9. Unresolved Decisions
+    # 9. Unresolved Decisions (deduplicated)
     unresolved_decisions = {
-        "unanswered_questions": unresolved_questions,
-        "missing_decisions": remaining_missing,
+        "unanswered_questions": deduped_unanswered,
+        "missing_decisions": deduped_missing,
     }
 
     # Actionable Checklist

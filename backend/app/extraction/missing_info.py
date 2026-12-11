@@ -3,7 +3,7 @@ from typing import Any
 
 _DOMAIN_PATTERNS: dict[str, re.Pattern[str]] = {
     "ecommerce": re.compile(
-        r"\b(?:e-?commerce|online store|web store|shop|marketplace|cart|checkout|sell\s+\w+|catalog)\b",
+        r"\b(?:e-?commerce|online store|web store|shop|marketplace|cart|checkout|sell\s+\w+|catalog|order\s+(?:food\s+)?online|online\s+ordering|place\s+orders?)\b",
         re.IGNORECASE,
     ),
     "portfolio": re.compile(
@@ -219,23 +219,70 @@ _ASPECT_RULES: list[dict[str, Any]] = [
         "item": "Post-launch content updates",
         "field_type": "Single choice",
         "options": [
-            "I will update it myself",
+            "I will update it myself via an admin dashboard",
             "My team will manage it",
-            "I would like ongoing support",
+            "I would like ongoing developer support",
             "Not sure yet",
             "Other",
         ],
         "relevance_domains": {"ecommerce", "portfolio", "webapp"},
         "relevance_pattern": re.compile(
-            r"\b(?:website|site|app|application|platform|portal|store|content|blog|portfolio|designs?|photos?|showcase)\b",
+            r"\b(?:website|site|app|application|platform|portal|store|content|blog|portfolio|designs?|photos?|showcase|menu|catalog)\b",
             re.IGNORECASE,
         ),
         "specified_pattern": re.compile(
-            r"\b(?:maintenance|sla|monitoring|logging|cms|content management|self-hosted updates|no ongoing maintenance)\b",
+            r"\b(?:maintenance|sla|monitoring|logging|cms|content management|admin dashboard|self-hosted updates|no ongoing maintenance)\b",
             re.IGNORECASE,
         ),
-        "reason": "Knowing who will manage updates after launch helps decide if editing tools are needed.",
-        "suggested_question": "Who will update the content or images after launch?",
+        "reason": "Knowing how you want to manage updates after launch helps decide whether an admin editing interface is needed.",
+        "suggested_question": "Would you like to update content, items, or prices yourself through an admin dashboard?",
+    },
+    {
+        "category": "Order fulfillment",
+        "item": "Order delivery and pickup options",
+        "field_type": "Multiple choice",
+        "options": [
+            "Pickup or takeaway",
+            "Local delivery",
+            "Standard shipping",
+            "Digital delivery",
+            "Not sure yet",
+            "Other",
+        ],
+        "relevance_domains": set(),
+        "relevance_pattern": re.compile(
+            r"\b(?:order\s+(?:food\s+)?online|online\s+ordering|place\s+orders?|food\s+orders?|checkout)\b",
+            re.IGNORECASE,
+        ),
+        "specified_pattern": re.compile(
+            r"\b(?:pickup|takeaway|dine-?in|local delivery|home delivery|shipping|courier|digital delivery)\b",
+            re.IGNORECASE,
+        ),
+        "reason": "Online ordering workflows depend on whether customers pick up orders, receive local delivery, or use shipping.",
+        "suggested_question": "How should customers receive their orders (for example, pickup, local delivery, or shipping)?",
+    },
+    {
+        "category": "Timeline and scope",
+        "item": "Target launch timeframe and MVP priority",
+        "field_type": "Single choice",
+        "options": [
+            "Launch core features first within 2-4 weeks",
+            "Full-featured launch within 1-2 months",
+            "Flexible timeline based on scope",
+            "Not sure yet",
+            "Other",
+        ],
+        "relevance_domains": set(),
+        "relevance_pattern": re.compile(
+            r"\b(?:no\s+fixed\s+budget|don't\s+have\s+a\s+fixed\s+budget|as\s+soon\s+as\s+possible|asap|timeline|budget)\b",
+            re.IGNORECASE,
+        ),
+        "specified_pattern": re.compile(
+            r"\b(?:within\s+\d+\s+(?:weeks?|months?)|by\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)|\$\d+|usd\s*\d+|eur\s*\d+)\b",
+            re.IGNORECASE,
+        ),
+        "reason": "Clarifying launch timing and whether to start with a core first version helps prioritize the roadmap.",
+        "suggested_question": "What is your target launch timeframe, and would you prefer to launch core features first?",
     },
 ]
 

@@ -67,7 +67,22 @@ export default function RequirementReviewPage() {
 
         {/* Compact Filter Bar */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.25rem', alignItems: 'center' }}>
-          {['All', 'Functional', 'Non-functional', 'Unclear'].map((cat) => (
+          {[
+            'All',
+            ...Array.from(
+              new Set([
+                'Functional',
+                'Non-functional',
+                'UI/UX',
+                'Technical',
+                'Infrastructure',
+                'Business',
+                'Constraint',
+                'Unclear',
+                ...requirements.map((r) => r.category).filter(Boolean),
+              ])
+            ),
+          ].map((cat) => (
             <button
               key={cat}
               type="button"

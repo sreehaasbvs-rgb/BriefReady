@@ -39,6 +39,11 @@ def _normalize_answer(
             raise ValueError("Please select an option for this Single choice question.")
         chosen = raw_answer.strip()
         if options and chosen not in options:
+            if (
+                len(chosen.split()) >= 3
+                and any(opt.lower() == "other" for opt in options)
+            ):
+                return f"Other: {chosen}{details_suffix}"
             raise ValueError(f"Selected option '{chosen}' is not a valid choice.")
         if chosen.lower() == "other":
             if not isinstance(other_text, str) or not other_text.strip():
@@ -66,11 +71,11 @@ def _normalize_answer(
             if invalid:
                 if (
                     isinstance(raw_answer, str)
-                    and len(items) == 1
-                    and len(items[0].split()) >= 3
+                    and len(invalid) == len(items)
+                    and len(raw_answer.strip().split()) >= 3
                     and any(opt.lower() == "other" for opt in options)
                 ):
-                    return f"Other: {items[0]}{details_suffix}"
+                    return f"Other: {raw_answer.strip()}{details_suffix}"
                 raise ValueError(f"Invalid choice(s) selected: {', '.join(invalid)}.")
 
         if any(item.lower() == "other" for item in items):

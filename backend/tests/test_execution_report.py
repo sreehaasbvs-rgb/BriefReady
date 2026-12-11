@@ -222,3 +222,46 @@ def test_client_questions_never_become_development_tasks(client_and_session) -> 
         assert task.get("priority") in {"High", "Medium", "Normal"}
         assert task.get("description")
 
+
+
+def test_report_separates_integrations_from_technologies_and_keeps_overview_concise(
+    client_and_session,
+) -> None:
+    client, _ = client_and_session
+    brief = (
+        "Build a healthcare clinic portal using Python and PostgreSQL. "
+        "Patients must register with email and receive WhatsApp reminders. "
+        "Support UPI payments and maintain 99.9% uptime with HTTPS encryption."
+    )
+    project_id = client.post(
+        "/api/v1/projects/analyze",
+        json={"project_name": "Clinic Portal", "description": brief},
+    ).json()["project_id"]
+
+    resp = client.post(
+        f"/api/v1/projects/{project_id}/report",
+        json={"project_name": "Clinic Portal"},
+    )
+    assert resp.status_code == 201
+    report = resp.json()["report"]
+
+    # Overview should be concise rather than dumping the entire brief
+    assert report["project_overview"]["summary"] != brief
+
+    # Programming technologies must NOT include UPI or WhatsApp
+    tech_names = {t["technology"] for t in report["technical_requirements"]["technologies"]}
+    assert "Python" in tech_names
+    assert "PostgreSQL" in tech_names
+    assert "UPI" not in tech_names
+    assert "WhatsApp" not in tech_names
+
+    # Payment methods and channels must be represented in integrations_and_data
+    integ_stmts = " ".join(
+        i["statement"] for i in report["technical_requirements"]["integrations_and_data"]
+    )
+    assert "UPI" in integ_stmts
+    assert "WhatsApp" in integ_stmts
+
+    # Security and Performance/Reliability are separated
+    assert len(report["technical_requirements"]["security_requirements"]) >= 1
+    assert len(report["technical_requirements"]["performance_and_reliability"]) >= 1

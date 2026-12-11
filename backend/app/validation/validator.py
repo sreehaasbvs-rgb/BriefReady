@@ -9,7 +9,7 @@ _NEGATION_PATTERN = re.compile(
 )
 
 _AMBIGUITY_PATTERN = re.compile(
-    r"\b(?:maybe|possibly|probably|might|etc|tbd|some|various|nice|good|better|modern|seamless|user-?friendly|intuitive|asap|stuff|things)\b",
+    r"\b(?:maybe|possibly|probably|might|etc|tbd|some|various|nice|good|better|modern|attractive|seamless|user-?friendly|intuitive|asap|stuff|things)\b",
     re.IGNORECASE,
 )
 
@@ -86,7 +86,11 @@ def _validate_single_requirement(
     normalized_statement = _normalize_text(statement)
     is_direct_match = normalized_statement in normalized_evidence
 
-    if is_direct_match:
+    stmt_tokens = _content_tokens(normalized_statement)
+    evid_tokens = _content_tokens(normalized_evidence)
+    all_tokens_in_evidence = bool(stmt_tokens) and stmt_tokens.issubset(evid_tokens)
+
+    if is_direct_match or all_tokens_in_evidence:
         if category == "Unclear" or _AMBIGUITY_PATTERN.search(statement):
             return (
                 "Needs Review",
@@ -97,8 +101,6 @@ def _validate_single_requirement(
             "Requirement is directly supported by its source sentence in the original description.",
         )
 
-    stmt_tokens = _content_tokens(normalized_statement)
-    evid_tokens = _content_tokens(normalized_evidence)
     if stmt_tokens and evid_tokens:
         overlap_ratio = len(stmt_tokens & evid_tokens) / len(stmt_tokens)
         if overlap_ratio >= 0.5:

@@ -3,28 +3,107 @@ from typing import Any
 
 _CLAUSE_SPLIT_PATTERN = re.compile(
     r"\s*;\s*"
-    r"|,\s+and\s+(?=(?:the|a|an|users?|admins?|administrators?|clients?|customers?|system|app|application|platform|it|they|we|you)\b)",
+    r"|,\s+and\s+(?=(?:the|a|an|users?|admins?|administrators?|clients?|customers?|system|app|application|platform|it|they|we|you)\b)"
+    r"|,\s+but\s+(?=(?:the|a|an|users?|admins?|administrators?|clients?|customers?|system|app|application|platform|it|they|we|you|i)\b)",
     re.IGNORECASE,
 )
 
+# Split coordinated verb phrases like:
+# "I want customers to see our menu, know our prices and location, and order food online."
+_COORDINATED_VERB_PATTERN = re.compile(
+    r"\b(?:to|can|should|must|will|need\s+to|want\s+(?:customers?|users?|visitors?|clients?|students?|patients?|admins?|staff)\s+to)\s+",
+    re.IGNORECASE,
+)
+_ACTION_VERB_START = (
+    r"(?:see|view|show|display|know|browse|search|filter|order|buy|purchase|pay|"
+    r"book|schedule|reserve|manage|update|edit|create|delete|upload|download|"
+    r"track|send|receive|register|log\s*in|sign\s*up|checkout|share|export|import)"
+)
+_MULTI_ACTION_SPLIT = re.compile(
+    rf",\s+(?:and\s+)?(?={_ACTION_VERB_START}\b)",
+    re.IGNORECASE,
+)
 
 _BULLET_PREFIX_PATTERN = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s+")
+_LEADING_CONTEXT_FILLER = re.compile(
+    r"^(?:i\s+own\s+a\s+[^,]+?\s+and\s+|we\s+are\s+a\s+[^,]+?\s+and\s+)",
+    re.IGNORECASE,
+)
+_STOP_WORDS = {
+    "the", "a", "an", "to", "for", "of", "and", "or", "in", "on", "is", "are",
+    "be", "should", "must", "can", "will", "would", "want", "need", "able",
+    "that", "this", "it", "our", "my", "their", "with", "also", "whenever",
+}
 
 
 def _split_clauses(sentence: str) -> list[str]:
-    """Split a compound sentence into individual requirement clauses when safe."""
+    """Split a compound sentence into atomic requirement clauses when safe."""
     parts = _CLAUSE_SPLIT_PATTERN.split(sentence)
     cleaned: list[str] = []
     for part in parts:
         item = _BULLET_PREFIX_PATTERN.sub("", part.strip().rstrip(",").strip())
-        if item:
-            cleaned.append(item)
+        if not item:
+            continue
+
+        # Split coordinated verb phrases only when an action-list stem is present
+        # (e.g. "I want customers to see X, know Y, and order Z"), while keeping
+        # simple noun lists ("email, SMS, and push notifications") intact.
+        stem_match = _COORDINATED_VERB_PATTERN.search(item)
+        if stem_match and _MULTI_ACTION_SPLIT.search(item[stem_match.end():]):
+            prefix = item[: stem_match.start()].strip()
+            # Keep subject+modal prefix like "I want customers to" or "Users can"
+            modal_match = re.match(
+                r"^(.*?\b(?:to|can|should|must|will))\s+",
+                item,
+                re.IGNORECASE,
+            )
+            if modal_match:
+                stem = modal_match.group(1).strip()
+                rest = item[modal_match.end():].strip()
+                sub_parts = _MULTI_ACTION_SPLIT.split(rest)
+                if len(sub_parts) > 1:
+                    for idx, sub in enumerate(sub_parts):
+                        sub_clean = sub.strip().rstrip(",").strip()
+                        if not sub_clean:
+                            continue
+                        if idx == 0:
+                            cleaned.append(f"{stem} {sub_clean}")
+                        else:
+                            # Remove leading "and " if present
+                            sub_clean = re.sub(r"^and\s+", "", sub_clean, flags=re.IGNORECASE)
+                            cleaned.append(f"{stem} {sub_clean}")
+                    continue
+
+        cleaned.append(item)
     return cleaned
 
 
 def _normalize_for_dedup(statement: str) -> str:
     """Normalize a statement for duplicate detection without altering stored text."""
     return re.sub(r"\s+", " ", statement).strip().rstrip(".!?").lower()
+
+
+def _content_tokens(statement: str) -> set[str]:
+    """Extract meaningful lowercase tokens for near-duplicate detection."""
+    return {
+        tok
+        for tok in re.findall(r"[a-z0-9]+", statement.lower())
+        if tok not in _STOP_WORDS and len(tok) > 1
+    }
+
+
+def _is_near_duplicate(candidate: str, seen_token_sets: list[set[str]]) -> bool:
+    """Return True if candidate is semantically redundant with an already extracted clause."""
+    tokens = _content_tokens(candidate)
+    if not tokens:
+        return False
+    for prev in seen_token_sets:
+        if not prev:
+            continue
+        overlap = len(tokens & prev)
+        if overlap / max(len(tokens), len(prev)) >= 0.85:
+            return True
+    return False
 
 
 def extract_requirements(preprocessed: dict[str, Any] | None) -> dict[str, Any]:
@@ -45,6 +124,7 @@ def extract_requirements(preprocessed: dict[str, Any] | None) -> dict[str, Any]:
 
     requirements: list[dict[str, str]] = []
     seen_statements: set[str] = set()
+    seen_token_sets: list[set[str]] = []
 
     for sentence in sentences:
         if not isinstance(sentence, str) or not sentence.strip():
@@ -54,8 +134,13 @@ def extract_requirements(preprocessed: dict[str, Any] | None) -> dict[str, Any]:
             dedup_key = _normalize_for_dedup(clause)
             if not dedup_key or dedup_key in seen_statements:
                 continue
+            if _is_near_duplicate(clause, seen_token_sets):
+                continue
 
             seen_statements.add(dedup_key)
+            tokens = _content_tokens(clause)
+            if tokens:
+                seen_token_sets.append(tokens)
             req_id = f"REQ-{len(requirements) + 1:03d}"
             requirements.append(
                 {

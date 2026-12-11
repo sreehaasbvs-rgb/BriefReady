@@ -20,34 +20,151 @@ _TECH_JARGON_IN_STMT = re.compile(
     re.IGNORECASE,
 )
 
+_VAGUE_VISUAL_PATTERN = re.compile(
+    r"\b(?:modern|nice|good|better|attractive|clean|cool|sleek|awesome|look|design|style|aesthetic)\b",
+    re.IGNORECASE,
+)
+_CONTENT_UPDATE_PATTERN = re.compile(
+    r"\b(?:update|edit|manage|change)\b.*\b(?:menu|catalog|products?|items?|prices?|content|pages?|listings?)\b",
+    re.IGNORECASE,
+)
+_SPEED_PATTERN = re.compile(
+    r"\b(?:fast|quick|speed|latency|load\s+time|response\s+time|performance)\b",
+    re.IGNORECASE,
+)
+_TIMELINE_BUDGET_PATTERN = re.compile(
+    r"\b(?:budget|as\s+soon\s+as\s+possible|asap|timeline|deadline|launch)\b",
+    re.IGNORECASE,
+)
+_ORDER_FLOW_PATTERN = re.compile(
+    r"\b(?:order|book|booking|reserve|purchase|checkout)\b",
+    re.IGNORECASE,
+)
 
-def _build_requirement_question(statement: str, reason: str) -> str:
-    """Create a simple, non-technical clarification question for an unclear requirement."""
+
+def _build_requirement_question(
+    statement: str,
+    reason: str,
+) -> tuple[str, str, list[str] | None]:
+    """Create a specific, non-technical clarification question for an unclear requirement.
+
+    Returns (question_text, field_type, options) without parroting the raw brief.
+    """
     clean_stmt = statement.strip().rstrip(".!?")
     lower_reason = reason.lower()
 
+    if "conflicts" in lower_reason:
+        return (
+            _ensure_question_mark(
+                "We noticed conflicting rules in your brief—which behavior should apply?"
+            ),
+            "Long text",
+            None,
+        )
+
     if _TECH_JARGON_IN_STMT.search(clean_stmt):
-        return _ensure_question_mark(
-            "Regarding your hosting or technical preferences, could you confirm how you would like this set up"
+        return (
+            _ensure_question_mark(
+                "Do you have existing tools, accounts, or hosting you want us to connect with, or should we set those up for you?"
+            ),
+            "Single choice",
+            [
+                "We already have them",
+                "Please set them up for us",
+                "Not sure yet",
+                "Other",
+            ],
+        )
+
+    if _VAGUE_VISUAL_PATTERN.search(clean_stmt):
+        return (
+            _ensure_question_mark(
+                "What visual style, color palette, or brand feel would you like for the design?"
+            ),
+            "Single choice",
+            [
+                "Clean and minimalist",
+                "Warm and welcoming",
+                "Bold and modern",
+                "Match my existing brand or logo",
+                "Not sure yet",
+                "Other",
+            ],
+        )
+
+    if _CONTENT_UPDATE_PATTERN.search(clean_stmt):
+        return (
+            _ensure_question_mark(
+                "Would you like to update items, prices, or content yourself through an admin dashboard?"
+            ),
+            "Single choice",
+            [
+                "Yes, via an easy-to-use admin dashboard",
+                "No, a developer will handle updates",
+                "Not sure yet",
+                "Other",
+            ],
+        )
+
+    if _SPEED_PATTERN.search(clean_stmt):
+        return (
+            _ensure_question_mark(
+                "What level of speed or simultaneous usage should we plan for?"
+            ),
+            "Single choice",
+            [
+                "Standard fast loading for small to medium traffic",
+                "High traffic with real-time responsiveness",
+                "Not sure yet",
+                "Other",
+            ],
+        )
+
+    if _TIMELINE_BUDGET_PATTERN.search(clean_stmt):
+        return (
+            _ensure_question_mark(
+                "What is your target launch timeframe, and would you prefer to launch core features first?"
+            ),
+            "Single choice",
+            [
+                "Launch core features first within 2-4 weeks",
+                "Full-featured launch within 1-2 months",
+                "Flexible timeline based on scope",
+                "Not sure yet",
+                "Other",
+            ],
+        )
+
+    if _ORDER_FLOW_PATTERN.search(clean_stmt):
+        return (
+            _ensure_question_mark(
+                "Should customers complete orders or bookings directly online, or submit a request without online payment?"
+            ),
+            "Single choice",
+            [
+                "Complete and pay directly online",
+                "Submit a request without online payment",
+                "Not sure yet",
+                "Other",
+            ],
         )
 
     if "splitting" in lower_reason or "both functional" in lower_reason:
-        question = (
-            f"Regarding '{clean_stmt}', what specific behavior do you expect "
-            "from this feature?"
+        return (
+            _ensure_question_mark(
+                "What specific steps or outcome should happen when users use this feature?"
+            ),
+            "Long text",
+            None,
         )
-    elif "conflicts" in lower_reason:
-        question = (
-            f"Regarding '{clean_stmt}', could you clarify which rule should apply?"
-        )
-    elif "partially matches" in lower_reason:
-        question = f"Could you confirm what you need for '{clean_stmt}'?"
-    else:
-        question = (
-            f"Regarding '{clean_stmt}', could you describe what you would like "
-            "this part to look like or do?"
-        )
-    return _ensure_question_mark(question)
+
+    return (
+        _ensure_question_mark(
+            "Could you share the specific outcome or user workflow you expect here?"
+        ),
+        "Long text",
+        None,
+    )
 
 
 def _question_tokens(text: str) -> set[str]:
@@ -130,13 +247,14 @@ def generate_clarification_questions(
             if not isinstance(statement, str) or not statement.strip():
                 continue
 
+            q_text, q_field_type, q_options = _build_requirement_question(statement, reason)
             _add_question(
-                question_text=_build_requirement_question(statement, reason),
+                question_text=q_text,
                 related_requirement_id=req_id,
                 related_category=None,
                 reason=reason,
-                field_type="Long text",
-                options=None,
+                field_type=q_field_type,
+                options=q_options,
             )
 
     # 2. Process classified requirements (Unclear items not already covered by validated)
@@ -153,13 +271,14 @@ def generate_clarification_questions(
             if not isinstance(statement, str) or not statement.strip():
                 continue
 
+            q_text, q_field_type, q_options = _build_requirement_question(statement, reason)
             _add_question(
-                question_text=_build_requirement_question(statement, reason),
+                question_text=q_text,
                 related_requirement_id=req_id,
                 related_category=None,
                 reason=reason,
-                field_type="Long text",
-                options=None,
+                field_type=q_field_type,
+                options=q_options,
             )
 
     # 3. Process missing information items

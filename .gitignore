@@ -7,3 +7,6 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Local database files
+backend/*.db
