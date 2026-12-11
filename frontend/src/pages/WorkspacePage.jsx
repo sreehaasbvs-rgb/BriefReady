@@ -100,7 +100,7 @@ export default function WorkspacePage() {
 
         <div className="grid-asym">
           {/* Left: Professional Writing & Analysis Sheet */}
-          <form onSubmit={handleAnalyze} className="editorial-sheet" style={{ padding: '2rem', borderTop: '3px solid var(--accent-teal)' }}>
+          <form onSubmit={handleAnalyze} className="editorial-sheet" style={{ padding: 'clamp(1.15rem, 3vw, 2rem)', borderTop: '3px solid var(--accent-teal)' }}>
             <div
               style={{
                 display: 'flex',

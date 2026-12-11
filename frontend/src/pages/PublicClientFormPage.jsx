@@ -100,7 +100,7 @@ export default function PublicClientFormPage() {
 
   return (
     <PageTransition>
-      <div style={{ minHeight: '100vh', background: 'var(--bg-canvas)', padding: '3rem 0 5rem' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--bg-canvas)', padding: 'clamp(1.25rem, 4vw, 3rem) 0 3.5rem' }}>
         <div className="container-narrow">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '2rem' }}>
             <span

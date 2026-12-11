@@ -257,9 +257,10 @@ export default function ExecutionReportPage() {
             <div
               className="editorial-sheet"
               style={{
-                padding: 'clamp(1.75rem, 3.5vw, 2.75rem)',
+                padding: 'clamp(1.15rem, 3vw, 2.5rem)',
                 display: 'grid',
-                gap: '2rem',
+                gap: '1.75rem',
+                overflowWrap: 'anywhere',
               }}
             >
               {/* 1. Project Overview */}

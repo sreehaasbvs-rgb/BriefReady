@@ -53,7 +53,7 @@ export default function ProfilePage() {
 
           <ErrorBanner message={error} />
 
-          <form onSubmit={handleSave} className="surface-elevated" style={{ padding: '1.75rem', marginBottom: '1.5rem' }}>
+          <form onSubmit={handleSave} className="surface-elevated" style={{ padding: 'clamp(1.15rem, 3vw, 1.75rem)', marginBottom: '1.5rem' }}>
             <div style={{ display: 'grid', gap: '1.1rem', maxWidth: '460px' }}>
               <div>
                 <label htmlFor="profile-name" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, marginBottom: '0.4rem' }}>

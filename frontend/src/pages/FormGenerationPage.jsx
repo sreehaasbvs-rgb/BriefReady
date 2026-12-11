@@ -188,7 +188,7 @@ export default function FormGenerationPage() {
         ) : (
           <div style={{ display: 'grid', gap: '1.5rem' }}>
             {/* Shareable Link Box */}
-            <section className="surface-elevated" style={{ padding: '1.6rem' }}>
+            <section className="surface-elevated" style={{ padding: 'clamp(1.15rem, 3vw, 1.6rem)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
                 <div>
                   <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>Shareable Client Link</h2>

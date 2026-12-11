@@ -52,18 +52,7 @@ export default function LoginPage() {
     <PageTransition>
       <div className="auth-split">
         {/* Left Brand Canvas with Abstract SVG & Layered UI Fragments */}
-        <div
-          style={{
-            position: 'relative',
-            background: 'var(--accent-teal)',
-            color: '#FAF8F3',
-            padding: '2.5rem clamp(1.5rem, 5vw, 4rem)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            overflow: 'hidden',
-          }}
-        >
+        <div className="auth-brand-panel">
           <AuthBrandVisuals />
 
           <Link to="/" style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -96,7 +85,7 @@ export default function LoginPage() {
             </h2>
 
             {/* Layered Translucent Product UI Fragments */}
-            <div style={{ display: 'grid', gap: '0.75rem' }}>
+            <div className="auth-brand-cards">
               <div
                 style={{
                   padding: '0.95rem 1.1rem',

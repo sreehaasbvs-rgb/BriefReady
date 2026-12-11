@@ -498,8 +498,8 @@ export default function ProjectsDashboardPage() {
                 aria-label="Filter by stage"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="input-field"
-                style={{ width: 'auto', minWidth: '175px', paddingBlock: '0.48rem', fontSize: '0.84rem' }}
+                className="input-field filter-bar-control"
+                style={{ paddingBlock: '0.48rem', fontSize: '0.84rem' }}
               >
                 <option value="All">All Stages</option>
                 {PROJECT_STAGES.map((st) => (
@@ -517,8 +517,8 @@ export default function ProjectsDashboardPage() {
                   setSortBy(s);
                   setOrder(o);
                 }}
-                className="input-field"
-                style={{ width: 'auto', minWidth: '175px', paddingBlock: '0.48rem', fontSize: '0.84rem' }}
+                className="input-field filter-bar-control"
+                style={{ paddingBlock: '0.48rem', fontSize: '0.84rem' }}
               >
                 <option value="updated_at:desc">Last Updated (Newest)</option>
                 <option value="updated_at:asc">Last Updated (Oldest)</option>
