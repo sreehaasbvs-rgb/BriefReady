@@ -130,14 +130,39 @@ export function AuthBrandVisuals() {
           backgroundSize: '40px 40px',
         }}
       />
-      {/* Warm Coral Subtle Ambient Wash */}
+      {/* Warm Coral & Deep Teal Ambient Glows */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
           background:
-            'radial-gradient(480px circle at 85% 15%, rgba(231, 123, 91, 0.18), transparent 65%), ' +
-            'radial-gradient(420px circle at 15% 88%, rgba(250, 248, 243, 0.08), transparent 60%)',
+            'radial-gradient(540px circle at 88% 14%, rgba(231, 123, 91, 0.24), transparent 62%), ' +
+            'radial-gradient(460px circle at 12% 88%, rgba(250, 248, 243, 0.1), transparent 60%), ' +
+            'radial-gradient(380px circle at 30% 20%, rgba(255, 255, 255, 0.06), transparent 55%)',
+        }}
+      />
+      {/* Subtle Abstract Geometric Rings */}
+      <div
+        style={{
+          position: 'absolute',
+          top: '-110px',
+          right: '-110px',
+          width: '340px',
+          height: '340px',
+          borderRadius: '999px',
+          border: '1px solid rgba(250, 248, 243, 0.1)',
+          boxShadow: 'inset 0 0 60px rgba(231, 123, 91, 0.08)',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '-140px',
+          left: '-90px',
+          width: '320px',
+          height: '320px',
+          borderRadius: '999px',
+          border: '1px dashed rgba(250, 248, 243, 0.12)',
         }}
       />
       {/* Flowing Abstract SVG Line */}

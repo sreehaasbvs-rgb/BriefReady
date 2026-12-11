@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AuthShowcasePanel } from '../components/auth/AuthShowcasePanel';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { MagneticButton, PageTransition } from '../components/motion/MotionPrimitives';
-import { AuthBrandVisuals } from '../components/visuals/AmbientBackground';
 import { useAuth } from '../context/AuthContext';
 
 export default function SignupPage() {
@@ -58,94 +58,18 @@ export default function SignupPage() {
   return (
     <PageTransition>
       <div className="auth-split">
-        {/* Left Brand Canvas with Abstract SVG & Layered UI Fragments */}
-        <div className="auth-brand-panel">
-          <AuthBrandVisuals />
-
-          <Link to="/" style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-            <span
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--accent-coral)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#FFFFFF',
-              }}
-            >
-              <Sparkles size={15} />
-            </span>
-            <span className="font-display" style={{ fontSize: '1.25rem', color: '#FAF8F3' }}>
-              BriefReady
-            </span>
-          </Link>
-
-          <div style={{ position: 'relative', zIndex: 1, maxWidth: '440px', margin: '2.5rem 0' }}>
-            <span className="font-mono" style={{ fontSize: '0.72rem', opacity: 0.78 }}>
-              GET STARTED
-            </span>
-            <h2 className="font-display" style={{ fontSize: 'clamp(1.9rem, 3.4vw, 2.55rem)', lineHeight: 1.12, margin: '0.65rem 0 1.5rem' }}>
-              Turn informal briefs into{' '}
-              <span style={{ color: '#F5C5B6' }}>actionable</span>{' '}
-              plans.
-            </h2>
-
-            <div className="auth-brand-cards">
-              <div
-                style={{
-                  padding: '0.95rem 1.1rem',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'rgba(255, 255, 255, 0.09)',
-                  border: '1px solid rgba(250, 248, 243, 0.18)',
-                }}
-              >
-                <div className="font-mono" style={{ fontSize: '0.68rem', color: '#F5C5B6', marginBottom: '0.25rem' }}>
-                  CLIENT CLARIFICATION
-                </div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 500 }}>
-                  Shareable public links with plain-English choices
-                </div>
-              </div>
-
-              <div
-                style={{
-                  padding: '0.95rem 1.1rem',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'rgba(255, 255, 255, 0.06)',
-                  border: '1px solid rgba(250, 248, 243, 0.14)',
-                  marginLeft: '1.25rem',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.86rem' }}>
-                  <Check size={14} color="var(--accent-coral)" />
-                  <span>9-section developer execution blueprint</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="font-mono" style={{ position: 'relative', zIndex: 1, fontSize: '0.72rem', opacity: 0.65 }}>
-            BriefReady · AI Requirement Intelligence
-          </div>
-        </div>
+        <AuthShowcasePanel />
 
         {/* Right Form Canvas (Warm Cream) */}
-        <div
-          style={{
-            background: 'var(--bg-canvas)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '2.5rem 1.5rem',
-          }}
-        >
-          <div style={{ width: '100%', maxWidth: '420px' }}>
-            <h1 className="font-display" style={{ fontSize: '2rem', margin: '0 0 0.35rem' }}>
+        <div className="auth-form-canvas">
+          <div className="auth-form-card">
+            <span className="eyebrow-label" style={{ marginBottom: '0.55rem' }}>
+              NEW ACCOUNT
+            </span>
+            <h1 className="font-display" style={{ fontSize: '1.9rem', letterSpacing: '-0.025em', margin: '0 0 0.4rem' }}>
               Create your account
             </h1>
-            <p style={{ margin: '0 0 1.65rem', color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
+            <p style={{ margin: '0 0 1.55rem', color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.55 }}>
               Set up your freelancer workspace in under a minute.
             </p>
 
@@ -234,7 +158,7 @@ export default function SignupPage() {
                 />
               </div>
 
-              <MagneticButton type="submit" className="btn-primary" disabled={submitting} style={{ width: '100%' }}>
+              <MagneticButton type="submit" className="btn-primary" disabled={submitting} style={{ width: '100%', minHeight: '46px' }}>
                 {submitting ? <Loader2 size={16} /> : null}
                 {submitting ? 'Creating account...' : 'Create account'}
                 {!submitting && <ArrowRight size={15} />}

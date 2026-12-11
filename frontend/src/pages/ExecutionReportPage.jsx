@@ -175,21 +175,11 @@ export default function ExecutionReportPage() {
             }}
           >
             <div>
-              <span
-                style={{
-                  display: 'inline-block',
-                  fontSize: 'var(--text-meta)',
-                  fontWeight: 700,
-                  color: 'var(--accent-teal)',
-                  letterSpacing: '0.04em',
-                  textTransform: 'uppercase',
-                  marginBottom: '0.35rem',
-                }}
-              >
+              <span className="eyebrow-label" style={{ marginBottom: '0.35rem' }}>
                 Development Specification
               </span>
               <h1 style={{ margin: 0 }}>
-                Project Execution Report
+                Project <span className="text-accent-highlight">Execution Report</span>
               </h1>
             </div>
 

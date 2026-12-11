@@ -17,7 +17,12 @@ export function StatusBadge({ status }) {
       'execution report generated',
     ].includes(normalized)
   ) {
-    return <span className="badge badge-teal">{status}</span>;
+    return (
+      <span className="badge badge-teal">
+        <span style={{ width: 6, height: 6, borderRadius: '999px', background: 'currentColor', flexShrink: 0 }} />
+        {status}
+      </span>
+    );
   }
   if (
     [
@@ -32,7 +37,12 @@ export function StatusBadge({ status }) {
       'awaiting client response',
     ].includes(normalized)
   ) {
-    return <span className="badge badge-coral">{status}</span>;
+    return (
+      <span className="badge badge-coral">
+        <span style={{ width: 6, height: 6, borderRadius: '999px', background: 'currentColor', flexShrink: 0 }} />
+        {status}
+      </span>
+    );
   }
   return <span className="badge badge-neutral">{status}</span>;
 }

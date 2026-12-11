@@ -84,11 +84,11 @@ export default function WorkspacePage() {
     <WorkspaceLayout>
       <PageTransition>
         <div style={{ marginBottom: '2.25rem' }}>
-          <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
+          <span className="eyebrow-label">
             NEW PROJECT STUDIO
           </span>
-          <h1 className="font-display" style={{ fontSize: 'clamp(2rem, 3.6vw, 2.75rem)', lineHeight: 1.1, margin: '0.35rem 0 0.5rem' }}>
-            Start from the client’s raw brief.
+          <h1 className="font-display" style={{ fontSize: 'var(--text-h1)', lineHeight: 1.12, margin: '0.45rem 0 0.55rem' }}>
+            Start from the client’s <span className="text-accent-highlight">raw brief</span>.
           </h1>
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.98rem', maxWidth: '600px' }}>
             Name your project and paste email notes or a rough client message. BriefReady
