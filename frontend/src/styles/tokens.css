@@ -1,0 +1,53 @@
+:root {
+  /* Final Three-Colour Identity + White Neutral */
+  --bg-canvas: #FAF8F3;
+  --bg-elevated: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3EFE6;
+
+  /* Neutral Hairlines */
+  --border-subtle: #EAE6DC;
+  --border-medium: #DCD6C8;
+  --border-accent: #E77B5B;
+
+  /* Graphite Typography */
+  --text-primary: #30312E;
+  --text-secondary: #686862;
+  --text-muted: #91908A;
+
+  /* Coral Orange Primary Accent */
+  --accent-primary: #E77B5B;
+  --accent-primary-hover: #D66949;
+  --accent-primary-dim: #FDF1ED;
+  --accent-primary-border: #F5C7B8;
+
+  /* Semantic Statuses (Strictly Graphite / Cream / Coral — no competing accents) */
+  --status-confirmed: #30312E;
+  --status-confirmed-bg: #F3EFE6;
+  --status-confirmed-border: #DCD6C8;
+
+  --status-review: #C85A3B;
+  --status-review-bg: #FDF1ED;
+  --status-review-border: #F5C7B8;
+
+  --status-rejected: #30312E;
+  --status-rejected-bg: #F3EFE6;
+  --status-rejected-border: #DCD6C8;
+
+  --ai-advisory: #C85A3B;
+  --ai-advisory-bg: #FDF1ED;
+  --ai-advisory-border: #F5C7B8;
+
+  /* Fonts */
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii & Shadows */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-soft: 0 1px 2px rgba(48, 49, 46, 0.04), 0 8px 24px rgba(48, 49, 46, 0.04);
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
