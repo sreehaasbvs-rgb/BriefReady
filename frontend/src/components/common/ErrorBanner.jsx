@@ -1,33 +1,37 @@
-import { AlertCircle, RefreshCw } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { AlertCircle } from 'lucide-react';
 
 export function ErrorBanner({ message, onRetry }) {
   if (!message) return null;
-
   return (
-    <Alert
-      variant="destructive"
-      className="mb-5 flex items-center justify-between gap-4 border-[#F5C7B8] bg-[#FDF1ED] text-[#9E3E22]"
+    <div
+      role="alert"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '1rem',
+        padding: '0.9rem 1.15rem',
+        borderRadius: 'var(--radius-md)',
+        background: 'var(--accent-coral-dim)',
+        border: '1px solid var(--accent-coral-border)',
+        color: 'var(--text-primary)',
+        marginBottom: '1.25rem',
+      }}
     >
-      <div className="flex items-center gap-2.5">
-        <AlertCircle className="size-4 shrink-0 text-[#C85A3B]" />
-        <AlertDescription className="text-sm font-medium text-[#9E3E22]">
-          {message}
-        </AlertDescription>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem', fontWeight: 500 }}>
+        <AlertCircle size={17} color="var(--accent-coral-hover)" style={{ flexShrink: 0 }} />
+        <span>{message}</span>
       </div>
       {onRetry && (
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="sm"
+          className="btn-secondary"
           onClick={onRetry}
-          className="shrink-0 border-[#F5C7B8] bg-white text-foreground hover:bg-[#FAF8F3]"
+          style={{ padding: '0.35rem 0.85rem', fontSize: '0.8rem' }}
         >
-          <RefreshCw className="size-3.5" />
           Retry
-        </Button>
+        </button>
       )}
-    </Alert>
+    </div>
   );
 }

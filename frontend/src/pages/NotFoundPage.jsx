@@ -1,38 +1,56 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, FileQuestion } from 'lucide-react';
-import { PageTransition } from '@/components/motion/MotionPrimitives';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { PageTransition } from '../components/motion/MotionPrimitives';
 
 export default function NotFoundPage() {
   return (
     <PageTransition>
-      <div className="flex min-h-screen items-center justify-center bg-background p-6">
-        <Card className="w-full max-w-[460px] border-border bg-card text-center shadow-sm">
-          <CardContent className="space-y-4 py-6">
-            <div className="mx-auto flex size-11 items-center justify-center rounded-xl border border-[#F5C7B8] bg-[#FDF1ED] text-primary">
-              <FileQuestion className="size-5" />
-            </div>
-            <div className="font-mono text-xs tracking-wider text-muted-foreground">
-              ERROR 404
-            </div>
-            <h1 className="font-display text-3xl">Page not found</h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              The workspace page or link you requested does not exist or may have moved.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <Button variant="outline" asChild>
-                <Link to="/">
-                  <ArrowLeft className="size-4" />
-                  Home
-                </Link>
-              </Button>
-              <Button asChild>
-                <Link to="/workspace">Open Workspace</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      <div
+        style={{
+          minHeight: '100vh',
+          background: 'var(--bg-canvas)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '2rem',
+        }}
+      >
+        <div className="surface-elevated" style={{ maxWidth: '480px', width: '100%', padding: '2.5rem', textAlign: 'center' }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              margin: '0 auto 1.25rem',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--accent-coral-dim)',
+              border: '1px solid var(--accent-coral-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--accent-coral)',
+            }}
+          >
+            <FileQuestion size={20} />
+          </div>
+          <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+            ERROR 404
+          </span>
+          <h1 className="font-display" style={{ fontSize: '2rem', margin: '0.35rem 0 0.6rem' }}>
+            Page not found
+          </h1>
+          <p style={{ margin: '0 0 1.75rem', color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
+            The workspace page or link you requested does not exist or may have moved.
+          </p>
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link to="/" className="btn-secondary">
+              <ArrowLeft size={14} />
+              Home
+            </Link>
+            <Link to="/workspace" className="btn-primary">
+              Open Workspace
+            </Link>
+          </div>
+        </div>
       </div>
     </PageTransition>
   );

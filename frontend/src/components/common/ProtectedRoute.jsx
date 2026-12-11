@@ -16,3 +16,17 @@ export function ProtectedRoute({ children }) {
 
   return children;
 }
+
+export function PublicOnlyRoute({ children }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <BrandedLoader label="Verifying session..." />;
+  }
+
+  if (user) {
+    return <Navigate to="/projects" replace />;
+  }
+
+  return children;
+}

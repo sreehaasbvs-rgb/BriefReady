@@ -9,25 +9,12 @@ import {
   Loader2,
   ShieldOff,
 } from 'lucide-react';
-import { toast } from 'sonner';
-import { api } from '@/api/client';
-import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { SkeletonBlock } from '@/components/common/SkeletonBlock';
-import { StatusBadge } from '@/components/common/StatusBadge';
-import { PageTransition } from '@/components/motion/MotionPrimitives';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { WorkspaceLayout } from '@/layouts/WorkspaceLayout';
+import { api } from '../api/client';
+import { ErrorBanner } from '../components/common/ErrorBanner';
+import { SkeletonBlock } from '../components/common/SkeletonBlock';
+import { StatusBadge } from '../components/common/StatusBadge';
+import { PageTransition } from '../components/motion/MotionPrimitives';
+import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function FormGenerationPage() {
   const { projectId } = useParams();
@@ -86,7 +73,6 @@ export default function FormGenerationPage() {
         introduction: introduction.trim() || null,
       });
       setForm(created);
-      toast.success('Client clarification form generated');
     } catch (err) {
       setError(err.message || 'Failed to generate client form.');
     } finally {
@@ -101,7 +87,6 @@ export default function FormGenerationPage() {
       const days = expiresInDays ? Number(expiresInDays) : null;
       const link = await api.generateShareableLink(projectId, days);
       setLinkData(link);
-      toast.success('Shareable link created');
     } catch (err) {
       setError(err.message || 'Failed to generate shareable link.');
     } finally {
@@ -115,7 +100,6 @@ export default function FormGenerationPage() {
     try {
       await api.deactivateShareableLink(projectId);
       setLinkData((prev) => (prev ? { ...prev, is_link_active: false } : null));
-      toast.success('Shareable link deactivated');
     } catch (err) {
       setError(err.message || 'Failed to deactivate link.');
     } finally {
@@ -131,29 +115,26 @@ export default function FormGenerationPage() {
     if (!clientFormUrl) return;
     await navigator.clipboard.writeText(clientFormUrl);
     setCopied(true);
-    toast.success('Link copied to clipboard');
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <WorkspaceLayout>
       <PageTransition>
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
-            <span className="font-mono text-xs tracking-wider text-primary">
+            <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-primary)' }}>
               CLIENT FORM & SHAREABLE LINK
             </span>
-            <h1 className="font-display mt-1 text-3xl sm:text-4xl">
+            <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.55rem)', margin: '0.3rem 0 0' }}>
               Clarification Form Builder
             </h1>
           </div>
 
-          <Button variant="outline" asChild className="bg-card">
-            <Link to={`/projects/${projectId}/responses`}>
-              View Client Responses
-              <ArrowRight className="size-4" />
-            </Link>
-          </Button>
+          <Link to={`/projects/${projectId}/responses`} className="btn-secondary">
+            View Client Responses
+            <ArrowRight size={15} />
+          </Link>
         </div>
 
         <ErrorBanner message={error} onRetry={loadFormState} />
@@ -161,151 +142,176 @@ export default function FormGenerationPage() {
         {loading ? (
           <SkeletonBlock lines={5} />
         ) : !form ? (
-          <Card className="border-border bg-card shadow-sm">
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-              <CardTitle className="text-lg">Generate Client Form</CardTitle>
-              <StatusBadge status={`${approvedCount} Approved Questions Ready`} />
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleGenerateForm} className="grid gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="form-title">Form Title</Label>
-                  <Input
-                    id="form-title"
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="bg-white"
-                  />
-                </div>
+          <form onSubmit={handleGenerateForm} className="surface-elevated" style={{ padding: '1.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>Generate Client Form</h2>
+              <span className="badge badge-confirmed">{approvedCount} Approved Questions Ready</span>
+            </div>
 
-                <div className="grid gap-2">
-                  <Label htmlFor="form-intro">Client Introduction</Label>
-                  <Textarea
-                    id="form-intro"
-                    rows={3}
-                    value={introduction}
-                    onChange={(e) => setIntroduction(e.target.value)}
-                    className="bg-white"
-                  />
-                </div>
+            <div style={{ display: 'grid', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div>
+                <label htmlFor="form-title" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 500, marginBottom: '0.4rem' }}>
+                  Form Title
+                </label>
+                <input
+                  id="form-title"
+                  type="text"
+                  className="input-field"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </div>
 
-                <div>
-                  <Button type="submit" disabled={busy || approvedCount === 0}>
-                    {busy && <Loader2 className="size-4 animate-spin" />}
-                    Generate Client Form
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+              <div>
+                <label htmlFor="form-intro" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 500, marginBottom: '0.4rem' }}>
+                  Client Introduction
+                </label>
+                <textarea
+                  id="form-intro"
+                  rows={3}
+                  className="input-field"
+                  value={introduction}
+                  onChange={(e) => setIntroduction(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={busy || approvedCount === 0}
+            >
+              {busy ? <Loader2 size={16} /> : null}
+              Generate Client Form
+            </button>
+          </form>
         ) : (
-          <div className="grid gap-6">
+          <div style={{ display: 'grid', gap: '1.5rem' }}>
             {/* Shareable Link Box */}
-            <Card className="border-border bg-card shadow-sm">
-              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+            <section className="surface-elevated" style={{ padding: '1.6rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
                 <div>
-                  <CardTitle className="text-lg">Shareable Client Link</CardTitle>
-                  <CardDescription className="mt-1">
+                  <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>Shareable Client Link</h2>
+                  <p style={{ margin: '0.25rem 0 0', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
                     Clients can open this URL and submit answers with zero login required.
-                  </CardDescription>
+                  </p>
                 </div>
                 {linkData && (
                   <StatusBadge status={linkData.is_link_active ? 'active' : 'inactive'} />
                 )}
-              </CardHeader>
+              </div>
 
-              <CardContent>
-                {linkData && linkData.is_link_active ? (
-                  <div className="grid gap-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-input bg-background px-3.5 py-2.5">
-                      <code className="font-mono text-xs break-all text-foreground sm:text-[0.82rem]">
-                        {clientFormUrl}
-                      </code>
-                      <div className="flex flex-wrap gap-2">
-                        <Button type="button" size="sm" onClick={handleCopy}>
-                          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                          {copied ? 'Copied' : 'Copy Link'}
-                        </Button>
-                        <Button type="button" size="sm" variant="outline" asChild className="bg-card">
-                          <a href={clientFormUrl} target="_blank" rel="noreferrer">
-                            <ExternalLink className="size-3.5" />
-                            Open Form
-                          </a>
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={handleDeactivateLink}
-                        className="text-destructive hover:text-destructive"
+              {linkData && linkData.is_link_active ? (
+                <div style={{ display: 'grid', gap: '0.9rem' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.75rem',
+                      padding: '0.8rem 1rem',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--bg-canvas)',
+                      border: '1px solid var(--accent-teal-border)',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <code className="font-mono" style={{ fontSize: '0.82rem', wordBreak: 'break-all', color: 'var(--text-primary)' }}>
+                      {clientFormUrl}
+                    </code>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button type="button" className="btn-primary" onClick={handleCopy} style={{ padding: '0.42rem 0.9rem', fontSize: '0.82rem' }}>
+                        {copied ? <Check size={14} /> : <Copy size={14} />}
+                        {copied ? 'Copied' : 'Copy Link'}
+                      </button>
+                      <a
+                        href={clientFormUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn-secondary"
+                        style={{ padding: '0.42rem 0.9rem', fontSize: '0.82rem' }}
                       >
-                        <ShieldOff className="size-3.5" />
-                        Deactivate Link
-                      </Button>
+                        <ExternalLink size={14} />
+                        Open Form
+                      </a>
                     </div>
                   </div>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Input
-                      type="number"
-                      min={1}
-                      max={365}
-                      value={expiresInDays}
-                      onChange={(e) => setExpiresInDays(e.target.value)}
-                      placeholder="Expires in days (optional)"
-                      className="w-[220px] bg-white"
-                    />
-                    <Button type="button" disabled={busy} onClick={handleGenerateLink}>
-                      <Link2 className="size-4" />
-                      Generate Unique Shareable Link
-                    </Button>
+
+                  <div>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={busy}
+                      onClick={handleDeactivateLink}
+                      style={{ padding: '0.42rem 0.9rem', fontSize: '0.8rem', borderColor: 'var(--status-rejected-border)' }}
+                    >
+                      <ShieldOff size={14} color="var(--status-rejected)" />
+                      Deactivate Link
+                    </button>
                   </div>
-                )}
-              </CardContent>
-            </Card>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    className="input-field"
+                    value={expiresInDays}
+                    onChange={(e) => setExpiresInDays(e.target.value)}
+                    placeholder="Expires in days (optional)"
+                    style={{ width: '220px', fontSize: '0.88rem' }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={busy}
+                    onClick={handleGenerateLink}
+                  >
+                    <Link2 size={16} />
+                    Generate Unique Shareable Link
+                  </button>
+                </div>
+              )}
+            </section>
 
             {/* Generated Form Preview */}
-            <Card className="border-border bg-card shadow-xs">
-              <CardHeader className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs tracking-wider text-muted-foreground">
-                    FORM #{form.form_id} PREVIEW
-                  </span>
-                  <StatusBadge status={form.status} />
-                </div>
-                <CardTitle className="font-display text-2xl">{form.title}</CardTitle>
-                <CardDescription className="text-[0.94rem]">
-                  {form.introduction}
-                </CardDescription>
-              </CardHeader>
+            <section className="surface-panel" style={{ padding: '1.6rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                  FORM #{form.form_id} PREVIEW
+                </span>
+                <StatusBadge status={form.status} />
+              </div>
+              <h3 className="font-display" style={{ fontSize: '1.55rem', margin: '0 0 0.4rem' }}>
+                {form.title}
+              </h3>
+              <p style={{ margin: '0 0 1.35rem', color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
+                {form.introduction}
+              </p>
 
-              <CardContent className="grid gap-3">
+              <div style={{ display: 'grid', gap: '0.85rem' }}>
                 {form.questions.map((q) => (
                   <div
                     key={q.id}
-                    className="rounded-md border border-border bg-background p-4"
+                    style={{
+                      padding: '1rem',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-subtle)',
+                    }}
                   >
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="font-mono text-xs text-primary">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                      <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
                         Q{q.display_order}
                       </span>
-                      <Badge variant="secondary" className="rounded-md">
-                        {q.field_type}
-                      </Badge>
+                      <span className="badge badge-neutral">{q.field_type}</span>
                     </div>
-                    <div className="text-[0.95rem] font-medium text-foreground">
-                      {q.question_text}
-                    </div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 500 }}>{q.question_text}</div>
                   </div>
                 ))}
-              </CardContent>
-            </Card>
+              </div>
+            </section>
           </div>
         )}
       </PageTransition>

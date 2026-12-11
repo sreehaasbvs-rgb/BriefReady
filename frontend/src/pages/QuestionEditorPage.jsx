@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Check, Edit3, Plus, Trash2, X } from 'lucide-react';
-import { toast } from 'sonner';
-import { api } from '@/api/client';
-import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { SkeletonBlock } from '@/components/common/SkeletonBlock';
-import { StatusBadge } from '@/components/common/StatusBadge';
-import { PageTransition, editorialEase } from '@/components/motion/MotionPrimitives';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { WorkspaceLayout } from '@/layouts/WorkspaceLayout';
+  ArrowRight,
+  Check,
+  Edit3,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { api } from '../api/client';
+import { ErrorBanner } from '../components/common/ErrorBanner';
+import { SkeletonBlock } from '../components/common/SkeletonBlock';
+import { StatusBadge } from '../components/common/StatusBadge';
+import { PageTransition, editorialEase } from '../components/motion/MotionPrimitives';
+import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 const FIELD_TYPES = [
   'Short text',
@@ -45,6 +40,12 @@ export default function QuestionEditorPage() {
   const [newQuestionType, setNewQuestionType] = useState('Short text');
   const [newOptionsText, setNewOptionsText] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [savedNotice, setSavedNotice] = useState('');
+
+  const flashSaved = (msg = 'Saved') => {
+    setSavedNotice(msg);
+    setTimeout(() => setSavedNotice(''), 2200);
+  };
 
   const loadQuestions = useCallback(async () => {
     setLoading(true);
@@ -75,7 +76,7 @@ export default function QuestionEditorPage() {
     try {
       const updated = await api.updateQuestionStatus(projectId, questionId, status);
       setQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)));
-      toast.success(`Question #${questionId} marked ${status}`);
+      flashSaved(`Marked ${status}`);
     } catch (err) {
       setError(err.message || 'Failed to update question status.');
     } finally {
@@ -106,7 +107,7 @@ export default function QuestionEditorPage() {
       });
       setQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)));
       setEditingId(null);
-      toast.success('Question updated');
+      flashSaved('Question saved');
     } catch (err) {
       setError(err.message || 'Failed to save question edit.');
     } finally {
@@ -120,7 +121,6 @@ export default function QuestionEditorPage() {
     try {
       await api.deleteQuestion(projectId, questionId);
       setQuestions((prev) => prev.filter((q) => q.id !== questionId));
-      toast.success('Question deleted');
     } catch (err) {
       setError(err.message || 'Failed to delete question.');
     } finally {
@@ -155,7 +155,7 @@ export default function QuestionEditorPage() {
       setNewQuestionText('');
       setNewQuestionReason('');
       setNewOptionsText('');
-      toast.success('Custom question added');
+      flashSaved('Question added');
     } catch (err) {
       setError(err.message || 'Failed to add custom question.');
     } finally {
@@ -168,97 +168,101 @@ export default function QuestionEditorPage() {
   return (
     <WorkspaceLayout>
       <PageTransition>
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
-            <span className="font-mono text-xs tracking-wider text-primary">
+            <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-primary)' }}>
               FREELANCER CURATION
             </span>
-            <h1 className="font-display mt-1 text-3xl sm:text-4xl">
+            <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.55rem)', margin: '0.3rem 0 0' }}>
               Review & Approve Questions
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <StatusBadge status={`${approvedCount} Approved`} />
-            <Button asChild>
-              <Link to={`/projects/${projectId}/form`}>
-                Build Client Form
-                <ArrowRight className="size-4" />
-              </Link>
-            </Button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
+            <AnimatePresence>
+              {savedNotice && (
+                <motion.span
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="badge badge-teal"
+                >
+                  <Check size={12} />
+                  {savedNotice}
+                </motion.span>
+              )}
+            </AnimatePresence>
+            <span className="badge badge-teal">{approvedCount} Approved</span>
+            <Link to={`/projects/${projectId}/form`} className="btn-primary">
+              Build Client Form
+              <ArrowRight size={15} />
+            </Link>
           </div>
         </div>
 
         <ErrorBanner message={error} onRetry={loadQuestions} />
 
         {/* Add Custom Question */}
-        <Card className="mb-7 border-border bg-card shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Add Custom Clarification Question</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleAddCustom} className="grid gap-3">
-              <Input
+        <form
+          onSubmit={handleAddCustom}
+          className="surface-elevated"
+          style={{ padding: '1.35rem', marginBottom: '1.75rem' }}
+        >
+          <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: '0.75rem' }}>
+            Add Custom Clarification Question
+          </div>
+          <div style={{ display: 'grid', gap: '0.75rem' }}>
+            <input
+              type="text"
+              className="input-field"
+              value={newQuestionText}
+              onChange={(e) => setNewQuestionText(e.target.value)}
+              placeholder="e.g., How would you like customers to receive updates?"
+            />
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <select
+                aria-label="New question field type"
+                value={newQuestionType}
+                onChange={(e) => setNewQuestionType(e.target.value)}
+                className="input-field"
+                style={{ width: '180px' }}
+              >
+                {FIELD_TYPES.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+              <input
                 type="text"
-                value={newQuestionText}
-                onChange={(e) => setNewQuestionText(e.target.value)}
-                placeholder="e.g., How would you like customers to receive updates?"
-                className="bg-white"
+                className="input-field"
+                value={newQuestionReason}
+                onChange={(e) => setNewQuestionReason(e.target.value)}
+                placeholder="Reason (optional)"
+                style={{ flex: 1, minWidth: '200px', fontSize: '0.88rem' }}
               />
-              <div className="flex flex-wrap gap-3">
-                <Select value={newQuestionType} onValueChange={setNewQuestionType}>
-                  <SelectTrigger aria-label="New question field type" className="w-[180px] bg-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FIELD_TYPES.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {t}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Input
-                  type="text"
-                  value={newQuestionReason}
-                  onChange={(e) => setNewQuestionReason(e.target.value)}
-                  placeholder="Reason (optional)"
-                  className="min-w-[200px] flex-1 bg-white"
-                />
-
-                <Button type="submit" variant="outline" disabled={busyId === 'new'} className="bg-card">
-                  <Plus className="size-4" />
-                  Add Question
-                </Button>
-              </div>
-
-              {(newQuestionType === 'Single choice' || newQuestionType === 'Multiple choice') && (
-                <Input
-                  type="text"
-                  value={newOptionsText}
-                  onChange={(e) => setNewOptionsText(e.target.value)}
-                  placeholder="Comma-separated options (e.g., Email, SMS, WhatsApp, Not sure yet, Other)"
-                  className="bg-white"
-                />
-              )}
-            </form>
-          </CardContent>
-        </Card>
+              <button type="submit" className="btn-secondary" disabled={busyId === 'new'}>
+                <Plus size={15} />
+                Add Question
+              </button>
+            </div>
+            {(newQuestionType === 'Single choice' || newQuestionType === 'Multiple choice') && (
+              <input
+                type="text"
+                className="input-field"
+                value={newOptionsText}
+                onChange={(e) => setNewOptionsText(e.target.value)}
+                placeholder="Comma-separated options (e.g., Email, SMS, WhatsApp, Not sure yet, Other)"
+              />
+            )}
+          </div>
+        </form>
 
         {loading ? (
-          <div className="grid gap-4">
+          <div style={{ display: 'grid', gap: '1rem' }}>
             <SkeletonBlock lines={3} />
             <SkeletonBlock lines={3} />
           </div>
-        ) : questions.length === 0 ? (
-          <Card className="border-border bg-card shadow-xs">
-            <CardContent className="text-sm text-muted-foreground">
-              No clarification questions yet. Add one above to get started.
-            </CardContent>
-          </Card>
         ) : (
-          <div className="grid gap-3.5">
+          <div style={{ display: 'grid', gap: '0.95rem' }}>
             <AnimatePresence>
               {questions.map((q) => {
                 const isEditing = editingId === q.id;
@@ -271,145 +275,140 @@ export default function QuestionEditorPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.25, ease: editorialEase }}
+                    className="surface-panel"
+                    style={{ padding: '1.25rem' }}
                   >
-                    <Card className="border-border bg-card shadow-xs">
-                      <CardContent className="space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs text-muted-foreground">
-                              Q#{q.id}
-                            </span>
-                            <Badge variant="secondary" className="rounded-md">
-                              {q.field_type || 'Short text'}
-                            </Badge>
-                          </div>
-                          <StatusBadge status={q.status} />
-                        </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                          Q#{q.id}
+                        </span>
+                        <span className="badge badge-neutral">{q.field_type || 'Short text'}</span>
+                      </div>
+                      <StatusBadge status={q.status} />
+                    </div>
 
-                        {isEditing ? (
-                          <div className="grid gap-2.5">
-                            <Input
+                    {isEditing ? (
+                      <div style={{ display: 'grid', gap: '0.65rem', marginBottom: '0.85rem' }}>
+                        <input
+                          type="text"
+                          className="input-field"
+                          value={editingText}
+                          onChange={(e) => setEditingText(e.target.value)}
+                        />
+                        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                          <select
+                            value={editingType}
+                            onChange={(e) => setEditingType(e.target.value)}
+                            className="input-field"
+                            style={{ width: '180px' }}
+                          >
+                            {FIELD_TYPES.map((t) => (
+                              <option key={t} value={t}>{t}</option>
+                            ))}
+                          </select>
+                          {(editingType === 'Single choice' || editingType === 'Multiple choice') && (
+                            <input
                               type="text"
-                              value={editingText}
-                              onChange={(e) => setEditingText(e.target.value)}
-                              className="bg-white"
+                              className="input-field"
+                              value={editingOptionsText}
+                              onChange={(e) => setEditingOptionsText(e.target.value)}
+                              placeholder="Comma-separated options"
+                              style={{ flex: 1, minWidth: '220px' }}
                             />
-                            <div className="flex flex-wrap gap-2.5">
-                              <Select value={editingType} onValueChange={setEditingType}>
-                                <SelectTrigger className="w-[180px] bg-white">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {FIELD_TYPES.map((t) => (
-                                    <SelectItem key={t} value={t}>
-                                      {t}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-
-                              {(editingType === 'Single choice' ||
-                                editingType === 'Multiple choice') && (
-                                <Input
-                                  type="text"
-                                  value={editingOptionsText}
-                                  onChange={(e) => setEditingOptionsText(e.target.value)}
-                                  placeholder="Comma-separated options"
-                                  className="min-w-[220px] flex-1 bg-white"
-                                />
-                              )}
-                            </div>
-                            <div className="flex gap-2">
-                              <Button
-                                type="button"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => handleSaveEdit(q.id)}
-                              >
-                                Save
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setEditingId(null)}
-                              >
-                                Cancel
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <p className="text-[0.98rem] font-medium text-foreground">
-                              {q.question_text}
-                            </p>
-                            {q.options && q.options.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5">
-                                {q.options.map((opt) => (
-                                  <Badge key={opt} variant="outline" className="rounded-md text-xs">
-                                    {opt}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-                          </>
-                        )}
-
-                        <p className="text-xs text-muted-foreground">Reason: {q.reason}</p>
-
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={isBusy}
-                            onClick={() => handleStatusChange(q.id, 'Approved')}
-                          >
-                            <Check className="size-3.5 text-foreground" />
-                            Approve
-                          </Button>
-
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={isBusy}
-                            onClick={() => handleStatusChange(q.id, 'Rejected')}
-                          >
-                            <X className="size-3.5 text-destructive" />
-                            Reject
-                          </Button>
-
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={isBusy}
-                            onClick={() => {
-                              setEditingId(q.id);
-                              setEditingText(q.question_text);
-                              setEditingType(q.field_type || 'Short text');
-                              setEditingOptionsText((q.options || []).join(', '));
-                            }}
-                          >
-                            <Edit3 className="size-3.5" />
-                            Edit
-                          </Button>
-
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={isBusy}
-                            onClick={() => handleDelete(q.id)}
-                            className="text-destructive hover:text-destructive"
-                          >
-                            <Trash2 className="size-3.5" />
-                            Delete
-                          </Button>
+                          )}
                         </div>
-                      </CardContent>
-                    </Card>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <button
+                            type="button"
+                            className="btn-primary"
+                            disabled={isBusy}
+                            onClick={() => handleSaveEdit(q.id)}
+                            style={{ padding: '0.42rem 0.95rem', fontSize: '0.82rem' }}
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={() => setEditingId(null)}
+                            style={{ padding: '0.42rem 0.95rem', fontSize: '0.82rem' }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p style={{ margin: '0 0 0.45rem', fontSize: '0.98rem', fontWeight: 500 }}>
+                          {q.question_text}
+                        </p>
+                        {q.options && q.options.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.55rem' }}>
+                            {q.options.map((opt) => (
+                              <span key={opt} className="badge badge-neutral" style={{ fontSize: '0.72rem' }}>
+                                {opt}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    <p style={{ margin: '0 0 1rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                      Reason: {q.reason}
+                    </p>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={isBusy}
+                        onClick={() => handleStatusChange(q.id, 'Approved')}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--accent-teal-border)' }}
+                      >
+                        <Check size={14} color="var(--accent-teal)" />
+                        Approve
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={isBusy}
+                        onClick={() => handleStatusChange(q.id, 'Rejected')}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--accent-coral-border)' }}
+                      >
+                        <X size={14} color="var(--accent-coral)" />
+                        Reject
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setEditingId(q.id);
+                          setEditingText(q.question_text);
+                          setEditingType(q.field_type || 'Short text');
+                          setEditingOptionsText((q.options || []).join(', '));
+                        }}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem' }}
+                      >
+                        <Edit3 size={13} />
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={isBusy}
+                        onClick={() => handleDelete(q.id)}
+                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem' }}
+                      >
+                        <Trash2 size={13} />
+                        Delete
+                      </button>
+                    </div>
                   </motion.div>
                 );
               })}

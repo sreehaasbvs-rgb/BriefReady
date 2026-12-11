@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Check, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useAuth } from '@/context/AuthContext';
+import { ArrowRight, Check, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react';
+import { ErrorBanner } from '../components/common/ErrorBanner';
+import { MagneticButton, PageTransition } from '../components/motion/MotionPrimitives';
+import { AuthBrandVisuals } from '../components/visuals/AmbientBackground';
+import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -19,222 +18,222 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const destination = location.state?.from || '/workspace';
+  const rawFrom = location.state?.from;
+  const destination =
+    rawFrom && rawFrom !== '/login' && rawFrom !== '/signup' ? rawFrom : '/projects';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+
     setError('');
-    if (!email.trim() || !password) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
       setError('Please enter both your email address and password.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
       return;
     }
 
     setSubmitting(true);
     try {
-      await login({ email: email.trim(), password, remember_me: rememberMe });
+      await login({ email: trimmedEmail, password, remember_me: rememberMe });
       navigate(destination, { replace: true });
     } catch (err) {
-      setError(
-        err?.message ||
-          'Request failed. Please check that the BriefReady backend at http://127.0.0.1:8000 is responsive and try again.'
-      );
+      setError(err?.message || 'Invalid email or password.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-[#FAF8F3] text-[#30312E]">
-      {/* Left Brand Panel (Deep Teal) */}
-      <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-[#0E5A54] p-10 text-white lg:flex">
-        {/* Subtle Architectural Curve Lines */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 800 900"
-          fill="none"
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
-          preserveAspectRatio="none"
+    <PageTransition>
+      <div className="auth-split">
+        {/* Left Brand Canvas with Abstract SVG & Layered UI Fragments */}
+        <div
+          style={{
+            position: 'relative',
+            background: 'var(--accent-teal)',
+            color: '#FAF8F3',
+            padding: '2.5rem clamp(1.5rem, 5vw, 4rem)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            overflow: 'hidden',
+          }}
         >
-          <path
-            d="M-120 180 C 160 120, 420 340, 860 220"
-            stroke="white"
-            strokeWidth="1.2"
-          />
-          <path
-            d="M-80 620 C 220 460, 520 760, 880 540"
-            stroke="white"
-            strokeWidth="1.2"
-          />
-          <circle cx="620" cy="180" r="240" stroke="white" strokeWidth="1" />
-        </svg>
+          <AuthBrandVisuals />
 
-        {/* Top Logo */}
-        <div className="relative z-10">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <span className="inline-flex size-7 items-center justify-center rounded-md bg-[#E77B5B] text-white">
-              <Sparkles className="size-3.5" />
-            </span>
-            <span className="text-base font-bold tracking-tight text-white">
-              BriefReady
-            </span>
-          </Link>
-        </div>
-
-        {/* Center Value Message & Evidence Cards */}
-        <div className="relative z-10 my-auto max-w-md space-y-5">
-          <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/60">
-            FREELANCER WORKSPACE
-          </div>
-
-          <h1 className="text-4xl font-bold leading-[1.12] tracking-tight text-white xl:text-[2.65rem]">
-            Every project starts with{' '}
-            <span className="text-[#E77B5B]">shared clarity.</span>
-          </h1>
-
-          <div className="space-y-3 pt-1">
-            <div className="rounded-lg border border-white/15 bg-white/[0.06] px-4 py-3.5 backdrop-blur-xs">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-white/55">
-                EVIDENCE VERIFIED
-              </div>
-              <div className="mt-1 font-mono text-xs text-white/90">
-                &ldquo;Users must register with email&rdquo; -&gt; Confirmed Functional
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 rounded-lg border border-white/15 bg-white/[0.06] px-4 py-3 text-xs text-white/90 backdrop-blur-xs">
-              <Check className="size-3.5 shrink-0 text-[#E77B5B]" />
-              <span>Zero-login client clarification forms ready</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Caption */}
-        <div className="relative z-10 font-mono text-[11px] text-white/50">
-          BriefReady · AI Requirement Intelligence
-        </div>
-      </aside>
-
-      {/* Right Form Panel (Warm Cream) */}
-      <main className="flex flex-1 flex-col justify-center bg-[#FAF8F3] px-6 py-12">
-        <div className="mx-auto w-full max-w-[380px]">
-          <Link to="/" className="mb-8 inline-flex items-center gap-2 lg:hidden">
-            <span className="inline-flex size-7 items-center justify-center rounded-md bg-[#E77B5B] text-white">
-              <Sparkles className="size-3.5" />
-            </span>
-            <span className="text-base font-bold tracking-tight text-[#30312E]">
-              BriefReady
-            </span>
-          </Link>
-
-          <h2 className="text-2xl font-bold tracking-tight text-[#30312E]">
-            Welcome back
-          </h2>
-          <p className="mt-1.5 text-sm text-[#686862]">
-            Log in to access your project briefs and client clarifications.
-          </p>
-
-          {error && (
-            <div
-              role="alert"
-              className="mt-5 flex items-start gap-2.5 rounded-lg border border-[#F5C7B8] bg-[#FDF1ED] px-3.5 py-3 text-xs leading-relaxed text-[#9E3E22]"
+          <Link to="/" style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+            <span
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--accent-coral)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#FFFFFF',
+              }}
             >
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-[#C85A3B]" />
-              <span>{error}</span>
-            </div>
-          )}
+              <Sparkles size={15} />
+            </span>
+            <span className="font-display" style={{ fontSize: '1.25rem', color: '#FAF8F3' }}>
+              BriefReady
+            </span>
+          </Link>
 
-          <form onSubmit={handleSubmit} className="mt-6 grid gap-4">
-            <div className="grid gap-1.5">
-              <Label htmlFor="login-email" className="text-xs font-semibold text-[#30312E]">
-                Email address
-              </Label>
-              <Input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@studio.com"
-                className="h-10 border-[#DCD6C8] bg-white text-sm text-[#30312E] placeholder:text-[#91908A] focus-visible:border-[#E77B5B] focus-visible:ring-[#E77B5B]/25"
-              />
-            </div>
+          <div style={{ position: 'relative', zIndex: 1, maxWidth: '440px', margin: '2.5rem 0' }}>
+            <span className="font-mono" style={{ fontSize: '0.72rem', opacity: 0.78 }}>
+              FREELANCER WORKSPACE
+            </span>
+            <h2 className="font-display" style={{ fontSize: 'clamp(1.9rem, 3.4vw, 2.55rem)', lineHeight: 1.12, margin: '0.65rem 0 1.5rem' }}>
+              Every project starts with{' '}
+              <span style={{ color: '#F5C5B6' }}>shared clarity</span>.
+            </h2>
 
-            <div className="grid gap-1.5">
-              <Label htmlFor="login-password" className="text-xs font-semibold text-[#30312E]">
-                Password
-              </Label>
-              <div className="relative">
-                <Input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="h-10 border-[#DCD6C8] bg-white pr-10 text-sm text-[#30312E] placeholder:text-[#91908A] focus-visible:border-[#E77B5B] focus-visible:ring-[#E77B5B]/25"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-[#91908A] hover:text-[#30312E]"
-                >
-                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-0.5">
-              <Checkbox
-                id="remember-me"
-                checked={rememberMe}
-                onCheckedChange={(checked) => setRememberMe(Boolean(checked))}
-                className="border-[#DCD6C8] data-[state=checked]:border-[#E77B5B] data-[state=checked]:bg-[#E77B5B] data-[state=checked]:text-white"
-              />
-              <Label
-                htmlFor="remember-me"
-                className="cursor-pointer text-xs font-normal text-[#686862]"
+            {/* Layered Translucent Product UI Fragments */}
+            <div style={{ display: 'grid', gap: '0.75rem' }}>
+              <div
+                style={{
+                  padding: '0.95rem 1.1rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'rgba(255, 255, 255, 0.09)',
+                  border: '1px solid rgba(250, 248, 243, 0.18)',
+                }}
               >
-                Remember me for 30 days
-              </Label>
+                <div className="font-mono" style={{ fontSize: '0.68rem', color: '#F5C5B6', marginBottom: '0.25rem' }}>
+                  EVIDENCE VERIFIED
+                </div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 500 }}>
+                  “Users must register with email” → Confirmed Functional
+                </div>
+              </div>
+
+              <div
+                style={{
+                  padding: '0.95rem 1.1rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid rgba(250, 248, 243, 0.14)',
+                  marginLeft: '1.25rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.86rem' }}>
+                  <Check size={14} color="var(--accent-coral)" />
+                  <span>Zero-login client clarification forms ready</span>
+                </div>
+              </div>
             </div>
+          </div>
 
-            <Button
-              type="submit"
-              disabled={submitting}
-              className="mt-1 h-10 w-full bg-[#E77B5B] text-sm font-semibold text-white hover:bg-[#D66949]"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Logging in...
-                </>
-              ) : (
-                <>
-                  Log in
-                  <ArrowRight className="size-4" />
-                </>
-              )}
-            </Button>
-          </form>
-
-          <p className="mt-6 text-center text-xs text-[#686862]">
-            Don&rsquo;t have an account?{' '}
-            <Link to="/signup" className="font-semibold text-[#E77B5B] hover:underline">
-              Sign up
-            </Link>
-          </p>
-
-          <div className="mt-4 text-center">
-            <Link
-              to="/workspace"
-              className="font-mono text-[11px] text-[#91908A] hover:text-[#30312E] underline underline-offset-4"
-            >
-              Continue in Demo Workspace -&gt;
-            </Link>
+          <div className="font-mono" style={{ position: 'relative', zIndex: 1, fontSize: '0.72rem', opacity: 0.65 }}>
+            BriefReady · AI Requirement Intelligence
           </div>
         </div>
-      </main>
-    </div>
+
+        {/* Right Form Canvas (Warm Cream) */}
+        <div
+          style={{
+            background: 'var(--bg-canvas)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '2.5rem 1.5rem',
+          }}
+        >
+          <div style={{ width: '100%', maxWidth: '400px' }}>
+            <h1 className="font-display" style={{ fontSize: '2rem', margin: '0 0 0.35rem' }}>
+              Welcome back
+            </h1>
+            <p style={{ margin: '0 0 1.75rem', color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
+              Log in to access your project briefs and client clarifications.
+            </p>
+
+            <ErrorBanner message={error} />
+
+            <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1.15rem' }}>
+              <div>
+                <label htmlFor="login-email" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  Email address
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  className="input-field"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@studio.com"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="login-password" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  Password
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    className="input-field"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    style={{ paddingRight: '2.6rem' }}
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((v) => !v)}
+                    style={{
+                      position: 'absolute',
+                      right: '0.65rem',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: '0.2rem',
+                      display: 'inline-flex',
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.86rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  style={{ accentColor: 'var(--accent-teal)' }}
+                />
+                <span>Remember me for 30 days</span>
+              </label>
+
+              <MagneticButton type="submit" className="btn-primary" disabled={submitting} style={{ width: '100%' }}>
+                {submitting ? <Loader2 size={16} /> : null}
+                {submitting ? 'Logging in...' : 'Log in'}
+                {!submitting && <ArrowRight size={15} />}
+              </MagneticButton>
+            </form>
+
+            <p style={{ margin: '1.5rem 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+              Don’t have an account?{' '}
+              <Link to="/signup" style={{ color: 'var(--accent-coral)', fontWeight: 600 }}>
+                Sign up
+              </Link>
+            </p>
+          </div>
+        </div>
+      </div>
+    </PageTransition>
   );
 }

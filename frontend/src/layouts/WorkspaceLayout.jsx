@@ -1,30 +1,24 @@
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowLeft,
   Check,
-  ChevronDown,
   ChevronRight,
+  FolderKanban,
   FolderPlus,
   LogOut,
+  Menu,
   Sparkles,
   User as UserIcon,
+  X,
 } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { useAuth } from '@/context/AuthContext';
-import { useProjectSession } from '@/hooks/useProjectSession';
-import { cn } from '@/lib/utils';
+import { editorialEase } from '../components/motion/MotionPrimitives';
+import { useAuth } from '../context/AuthContext';
+import { useProjectSession } from '../hooks/useProjectSession';
 
 const WORKFLOW_STEPS = [
-  { key: 'analysis', label: 'Analysis' },
+  { key: 'analysis', label: 'Overview' },
   { key: 'requirements', label: 'Requirements' },
   { key: 'questions', label: 'Questions' },
   { key: 'form', label: 'Client Form' },
@@ -33,15 +27,6 @@ const WORKFLOW_STEPS = [
   { key: 'report', label: 'Execution Report' },
 ];
 
-function getInitials(name) {
-  if (!name) return 'BR';
-  const parts = name.trim().split(/\s+/);
-  return parts
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() || '')
-    .join('');
-}
-
 export function WorkspaceLayout({ children }) {
   const { projectId } = useParams();
   const location = useLocation();
@@ -49,6 +34,19 @@ export function WorkspaceLayout({ children }) {
   const { user, logout } = useAuth();
   const { activeProjectId } = useProjectSession(projectId);
   const effectiveId = projectId || activeProjectId;
+  const showProjectRail = Boolean(projectId && effectiveId);
+
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const currentStepIndex = WORKFLOW_STEPS.findIndex((s) =>
     location.pathname.endsWith(`/${s.key}`)
@@ -61,29 +59,61 @@ export function WorkspaceLayout({ children }) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-xs">
-        <div className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-4 px-5 py-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Link to="/" className="inline-flex items-center gap-2 shrink-0">
-              <span className="inline-flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs">
-                <Sparkles className="size-3.5" />
+    <div className="app-frame bg-workspace-mesh">
+      {/* Dark Graphite Top Application Header (#30312E) */}
+      <header className={`workspace-topbar${scrolled ? ' is-scrolled' : ''}`}>
+        <div className="workspace-topbar-inner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', minWidth: 0 }}>
+            <Link to="/projects" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.7rem', flexShrink: 0 }}>
+              <motion.span
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.97 }}
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--accent-coral)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FFFFFF',
+                }}
+              >
+                <Sparkles size={19} />
+              </motion.span>
+              <span className="font-display" style={{ fontSize: '1.45rem', lineHeight: 1, color: '#FFFFFF' }}>
+                BriefReady
               </span>
-              <span className="text-[1.05rem] font-bold tracking-tight">BriefReady</span>
             </Link>
 
-            {effectiveId && (
+            {showProjectRail && (
               <nav
                 aria-label="Breadcrumb"
-                className="hidden sm:flex items-center gap-1.5 overflow-hidden text-xs text-muted-foreground"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  fontSize: '1.0625rem',
+                  color: 'rgba(255, 255, 255, 0.78)',
+                  overflow: 'hidden',
+                  paddingLeft: '0.9rem',
+                  borderLeft: '1px solid rgba(255, 255, 255, 0.22)',
+                }}
               >
-                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/70" />
-                <span className="font-mono text-[0.75rem]">Project #{effectiveId}</span>
+                <Link
+                  to="/projects"
+                  style={{ color: 'rgba(255, 255, 255, 0.78)', fontWeight: 500, whiteSpace: 'nowrap' }}
+                >
+                  Projects
+                </Link>
+                <ChevronRight size={15} color="rgba(255, 255, 255, 0.55)" />
+                <span className="font-mono" style={{ fontSize: '0.9375rem', color: '#F5C5B6', fontWeight: 600 }}>
+                  #{effectiveId}
+                </span>
                 {currentStep && (
                   <>
-                    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/70" />
-                    <span className="truncate font-semibold text-foreground">
+                    <ChevronRight size={15} color="rgba(255, 255, 255, 0.55)" />
+                    <span style={{ color: '#FFFFFF', fontWeight: 600, whiteSpace: 'nowrap' }}>
                       {currentStep.label}
                     </span>
                   </>
@@ -92,124 +122,239 @@ export function WorkspaceLayout({ children }) {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" asChild className="bg-card">
-              <Link to="/workspace">
-                <FolderPlus className="size-3.5" />
-                New Brief
-              </Link>
-            </Button>
-
+          {/* Desktop Action Controls */}
+          <div className="workspace-desktop-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
+            <Link to="/projects" className="workspace-topbar-btn">
+              <FolderKanban size={16} />
+              My Projects
+            </Link>
+            <Link
+              to="/workspace"
+              className="btn-primary"
+              style={{ padding: '0.52rem 1.05rem' }}
+            >
+              <FolderPlus size={16} />
+              New Brief
+            </Link>
             {user && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-2 bg-card pl-1.5 pr-2.5">
-                    <Avatar className="size-5">
-                      <AvatarFallback className="bg-accent text-[10px] font-semibold text-accent-foreground">
-                        {getInitials(user.full_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="hidden sm:inline text-xs font-medium">
-                      {user.full_name.split(' ')[0]}
-                    </span>
-                    <ChevronDown className="size-3.5 text-muted-foreground" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-0.5">
-                      <p className="text-sm font-semibold leading-none">{user.full_name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/profile" className="cursor-pointer">
-                      <UserIcon className="size-4" />
-                      Profile & Session
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={handleLogout}
-                    className="cursor-pointer text-destructive focus:text-destructive"
-                  >
-                    <LogOut className="size-4" />
-                    Log out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <>
+                <Link to="/profile" className="workspace-topbar-btn">
+                  <UserIcon size={16} />
+                  {user.full_name.split(' ')[0]}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  aria-label="Log out"
+                  className="workspace-topbar-btn"
+                >
+                  <LogOut size={16} />
+                  Log out
+                </button>
+              </>
             )}
           </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            className="workspace-mobile-toggle workspace-topbar-btn"
+            aria-label="Toggle workspace navigation"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            style={{ padding: '0.5rem 0.7rem' }}
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
 
-        {/* Mobile Stepper */}
-        {effectiveId && (
-          <div className="mx-auto flex w-full max-w-[1180px] gap-1.5 overflow-x-auto px-5 pb-2.5 lg:hidden">
-            {WORKFLOW_STEPS.map((step, idx) => (
-              <NavLink
-                key={step.key}
-                to={`/projects/${effectiveId}/${step.key}`}
-                className={({ isActive }) =>
-                  cn(
-                    'inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
-                    isActive
-                      ? 'border-primary bg-primary text-primary-foreground font-semibold'
-                      : 'border-border bg-secondary/70 text-muted-foreground hover:bg-secondary hover:text-foreground'
-                  )
-                }
-              >
-                {idx < currentStepIndex && <Check className="size-3" />}
-                {step.label}
-              </NavLink>
-            ))}
-          </div>
-        )}
-      </header>
-
-      {/* Main Content + Desktop Sidebar */}
-      <div
-        className={cn(
-          'mx-auto w-full max-w-[1180px] flex-1 px-5 py-8 pb-16',
-          effectiveId ? 'grid grid-cols-1 items-start gap-8 lg:grid-cols-[224px_minmax(0,1fr)]' : ''
-        )}
-      >
-        {effectiveId && (
-          <aside className="hidden lg:block sticky top-18">
-            <Card className="gap-2 border-border bg-card py-3 shadow-xs">
-              <div className="px-4 pt-0.5 pb-1 font-mono text-[0.7rem] tracking-wider text-muted-foreground">
-                PROJECT #{effectiveId}
-              </div>
-              <CardContent className="px-2">
-                <nav aria-label="Sidebar project navigation" className="grid gap-1">
-                  {WORKFLOW_STEPS.map((step, idx) => {
-                    const isCompleted = currentStepIndex > idx;
+        {/* Responsive Mobile Menu Drawer */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2, ease: editorialEase }}
+              style={{
+                overflow: 'hidden',
+                borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+                background: '#30312E',
+              }}
+            >
+              <div className="container-wide" style={{ display: 'grid', gap: '0.45rem', padding: '1rem 0 1.25rem' }}>
+                {showProjectRail &&
+                  WORKFLOW_STEPS.map((step, idx) => {
+                    const isActive = currentStepIndex === idx;
                     return (
                       <NavLink
                         key={step.key}
                         to={`/projects/${effectiveId}/${step.key}`}
-                        className={({ isActive }) =>
-                          cn(
-                            'flex items-center justify-between rounded-md px-2.5 py-2 text-sm transition-colors',
-                            isActive
-                              ? 'bg-accent font-semibold text-accent-foreground'
-                              : 'font-medium text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
-                          )
-                        }
+                        onClick={() => setMobileMenuOpen(false)}
+                        style={{
+                          padding: '0.65rem 0.9rem',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: '1.0625rem',
+                          fontWeight: isActive ? 700 : 500,
+                          color: '#FFFFFF',
+                          background: isActive ? 'var(--accent-coral)' : 'rgba(255, 255, 255, 0.06)',
+                        }}
                       >
-                        <span>{step.label}</span>
-                        {isCompleted && <Check className="size-3.5 text-foreground" />}
+                        {step.label}
                       </NavLink>
                     );
                   })}
-                </nav>
-              </CardContent>
-            </Card>
-          </aside>
-        )}
 
-        <main className="min-w-0">{children}</main>
-      </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', paddingTop: '0.7rem', borderTop: '1px solid rgba(255, 255, 255, 0.14)' }}>
+                  <Link to="/projects" className="workspace-topbar-btn" onClick={() => setMobileMenuOpen(false)}>
+                    <FolderKanban size={16} />
+                    My Projects
+                  </Link>
+                  <Link to="/workspace" className="btn-primary" onClick={() => setMobileMenuOpen(false)} style={{ flex: 1 }}>
+                    <FolderPlus size={16} />
+                    New Brief
+                  </Link>
+                  {user && (
+                    <>
+                      <Link to="/profile" className="workspace-topbar-btn" onClick={() => setMobileMenuOpen(false)}>
+                        <UserIcon size={16} />
+                        Profile
+                      </Link>
+                      <button
+                        type="button"
+                        className="workspace-topbar-btn"
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          handleLogout();
+                        }}
+                      >
+                        <LogOut size={16} />
+                        Log out
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* Connected Workspace Body */}
+      {showProjectRail ? (
+        <div className="app-workspace-body">
+          {/* Deep Teal Left Project Sidebar (#176B68) */}
+          <aside className="workspace-rail" aria-label="Project stages">
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0 0.7rem 0.85rem',
+                marginBottom: '0.75rem',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.18)',
+              }}
+            >
+              <Link
+                to="/projects"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  fontSize: '0.9375rem',
+                  fontWeight: 600,
+                  color: 'rgba(255, 255, 255, 0.9)',
+                }}
+              >
+                <ArrowLeft size={15} />
+                All Projects
+              </Link>
+              {currentStepIndex >= 0 && (
+                <span className="font-mono" style={{ fontSize: '0.875rem', color: '#F5C5B6', fontWeight: 600 }}>
+                  {currentStepIndex + 1}/{WORKFLOW_STEPS.length}
+                </span>
+              )}
+            </div>
+
+            <nav style={{ display: 'grid', gap: '0.3rem' }}>
+              {WORKFLOW_STEPS.map((step, idx) => {
+                const isCompleted = currentStepIndex > idx;
+                const isActive = currentStepIndex === idx;
+                return (
+                  <NavLink
+                    key={step.key}
+                    to={`/projects/${effectiveId}/${step.key}`}
+                    className={`workspace-rail-link${isActive ? ' is-active' : ''}`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="workspaceRailActive"
+                        transition={{ duration: 0.22, ease: editorialEase }}
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          borderRadius: 'var(--radius-sm)',
+                          background: 'var(--accent-coral)',
+                          boxShadow: '0 2px 10px rgba(0, 0, 0, 0.14)',
+                          zIndex: 0,
+                        }}
+                      />
+                    )}
+                    <span
+                      className="font-mono"
+                      style={{
+                        position: 'relative',
+                        zIndex: 1,
+                        width: 26,
+                        height: 26,
+                        borderRadius: '999px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.875rem',
+                        fontWeight: 600,
+                        flexShrink: 0,
+                        background: isActive
+                          ? '#FFFFFF'
+                          : isCompleted
+                            ? 'rgba(255, 255, 255, 0.22)'
+                            : 'rgba(255, 255, 255, 0.12)',
+                        color: isActive ? 'var(--accent-coral)' : '#FFFFFF',
+                      }}
+                    >
+                      {isCompleted ? <Check size={14} /> : `${idx + 1}`}
+                    </span>
+                    <span style={{ position: 'relative', zIndex: 1 }}>{step.label}</span>
+                  </NavLink>
+                );
+              })}
+            </nav>
+          </aside>
+
+          {/* Warm Cream Main Workspace Canvas (#FAF8F3) */}
+          <main className="app-content-canvas">
+            <nav className="workspace-mobile-stages" aria-label="Project stages mobile">
+              {WORKFLOW_STEPS.map((step, idx) => {
+                const isActive = currentStepIndex === idx;
+                return (
+                  <NavLink
+                    key={step.key}
+                    to={`/projects/${effectiveId}/${step.key}`}
+                    className={isActive ? 'btn-primary' : 'btn-secondary'}
+                    style={{ padding: '0.45rem 0.9rem', fontSize: '0.95rem', whiteSpace: 'nowrap', borderRadius: '999px' }}
+                  >
+                    {step.label}
+                  </NavLink>
+                );
+              })}
+            </nav>
+            <div style={{ maxWidth: '1080px' }}>{children}</div>
+          </main>
+        </div>
+      ) : (
+        <main className="container-wide" style={{ flex: 1, padding: '2rem 0 4rem' }}>
+          {children}
+        </main>
+      )}
     </div>
   );
 }

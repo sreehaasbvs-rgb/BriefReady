@@ -1,16 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Loader2, LogOut } from 'lucide-react';
-import { toast } from 'sonner';
-import { api } from '@/api/client';
-import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { PageTransition } from '@/components/motion/MotionPrimitives';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useAuth } from '@/context/AuthContext';
-import { WorkspaceLayout } from '@/layouts/WorkspaceLayout';
+import { api } from '../api/client';
+import { ErrorBanner } from '../components/common/ErrorBanner';
+import { PageTransition } from '../components/motion/MotionPrimitives';
+import { useAuth } from '../context/AuthContext';
+import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function ProfilePage() {
   const { user, setUser, logout } = useAuth();
@@ -33,7 +28,6 @@ export default function ProfilePage() {
       const updated = await api.updateMe(fullName.trim());
       setUser(updated);
       setSaved(true);
-      toast.success('Profile updated');
     } catch (err) {
       setError(err.message || 'Failed to update profile.');
     } finally {
@@ -49,75 +43,65 @@ export default function ProfilePage() {
   return (
     <WorkspaceLayout>
       <PageTransition>
-        <div className="mx-auto max-w-[780px]">
-          <span className="font-mono text-xs tracking-wider text-primary">
+        <div className="container-narrow">
+          <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
             ACCOUNT SETTINGS
           </span>
-          <h1 className="font-display mt-1 mb-6 text-3xl">Profile & Session</h1>
+          <h1 className="font-display" style={{ fontSize: '2rem', margin: '0.3rem 0 1.5rem' }}>
+            Profile & Session
+          </h1>
 
           <ErrorBanner message={error} />
 
-          <Card className="mb-6 border-border bg-card shadow-xs">
-            <CardHeader>
-              <CardTitle>Personal details</CardTitle>
-              <CardDescription>
-                Update how your name appears in your BriefReady workspace.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSave} className="grid max-w-[460px] gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="profile-name">Full name</Label>
-                  <Input
-                    id="profile-name"
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      setSaved(false);
-                    }}
-                  />
-                </div>
-
-                <div className="grid gap-2">
-                  <Label htmlFor="profile-email">Email address</Label>
-                  <Input
-                    id="profile-email"
-                    type="text"
-                    disabled
-                    value={user?.email || ''}
-                    className="bg-secondary text-muted-foreground"
-                  />
-                </div>
-
-                <div>
-                  <Button type="submit" disabled={saving}>
-                    {saving ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : saved ? (
-                      <Check className="size-4" />
-                    ) : null}
-                    {saving ? 'Saving...' : saved ? 'Saved' : 'Save Changes'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border bg-card shadow-xs">
-            <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <form onSubmit={handleSave} className="surface-elevated" style={{ padding: '1.75rem', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'grid', gap: '1.1rem', maxWidth: '460px' }}>
               <div>
-                <h2 className="text-base font-semibold">Sign out</h2>
-                <p className="text-sm text-muted-foreground">
-                  Revoke your current session token on this device.
-                </p>
+                <label htmlFor="profile-name" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  Full name
+                </label>
+                <input
+                  id="profile-name"
+                  type="text"
+                  className="input-field"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
               </div>
-              <Button type="button" variant="outline" onClick={handleLogout}>
-                <LogOut className="size-4" />
-                Log out
-              </Button>
-            </CardContent>
-          </Card>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  Email address
+                </label>
+                <input
+                  type="text"
+                  disabled
+                  className="input-field"
+                  value={user?.email || ''}
+                  style={{ background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <button type="submit" className="btn-primary" disabled={saving}>
+                  {saving ? <Loader2 size={15} /> : saved ? <Check size={15} /> : null}
+                  {saving ? 'Saving...' : saved ? 'Saved' : 'Save Changes'}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div className="surface-panel" style={{ padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+            <div>
+              <strong style={{ fontSize: '0.96rem' }}>Sign out</strong>
+              <p style={{ margin: '0.2rem 0 0', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                Revoke your current session token on this device.
+              </p>
+            </div>
+            <button type="button" className="btn-secondary" onClick={handleLogout}>
+              <LogOut size={15} />
+              Log out
+            </button>
+          </div>
         </div>
       </PageTransition>
     </WorkspaceLayout>

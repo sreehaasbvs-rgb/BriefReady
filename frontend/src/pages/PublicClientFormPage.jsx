@@ -2,24 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CheckCircle2, Loader2, Send, Sparkles } from 'lucide-react';
-import { api } from '@/api/client';
-import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { SkeletonBlock } from '@/components/common/SkeletonBlock';
-import { PageTransition, editorialEase } from '@/components/motion/MotionPrimitives';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
-import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
+import { api } from '../api/client';
+import { ErrorBanner } from '../components/common/ErrorBanner';
+import { SkeletonBlock } from '../components/common/SkeletonBlock';
+import { PageTransition, editorialEase } from '../components/motion/MotionPrimitives';
 
 export default function PublicClientFormPage() {
   const { token } = useParams();
@@ -114,22 +100,35 @@ export default function PublicClientFormPage() {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-background py-10 pb-20">
-        <div className="mx-auto w-full max-w-[820px] px-4">
-          <div className="mb-8 flex items-center gap-2.5">
-            <span className="inline-flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs">
-              <Sparkles className="size-3.5" />
+      <div style={{ minHeight: '100vh', background: 'var(--bg-canvas)', padding: '3rem 0 5rem' }}>
+        <div className="container-narrow">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '2rem' }}>
+            <span
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--accent-teal)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#FFFFFF',
+              }}
+            >
+              <Sparkles size={14} />
             </span>
-            <span className="font-display text-lg">BriefReady</span>
-            <Badge variant="secondary" className="ml-1 rounded-md">
+            <span className="font-display" style={{ fontSize: '1.2rem' }}>
+              BriefReady
+            </span>
+            <span className="badge badge-neutral" style={{ marginLeft: '0.4rem' }}>
               Client Clarification
-            </Badge>
+            </span>
           </div>
 
           <ErrorBanner message={error} />
 
           {loading ? (
-            <div className="grid gap-4">
+            <div style={{ display: 'grid', gap: '1rem' }}>
               <SkeletonBlock lines={3} />
               <SkeletonBlock lines={4} />
             </div>
@@ -138,43 +137,44 @@ export default function PublicClientFormPage() {
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.36, ease: editorialEase }}
+              className="surface-elevated"
+              style={{ padding: '2.5rem', textAlign: 'center' }}
             >
-              <Card className="border-border bg-card py-10 text-center shadow-sm">
-                <CardContent className="space-y-3">
-                  <CheckCircle2 className="mx-auto size-11 text-primary" />
-                  <h1 className="font-display text-3xl">
-                    Thank you! Responses recorded.
-                  </h1>
-                  <p className="mx-auto max-w-[460px] text-sm leading-relaxed text-muted-foreground">
-                    {submittedInfo.message} ({submittedInfo.submitted_count} answer(s)
-                    saved). Your freelancer can now finalize your project execution plan.
-                  </p>
-                </CardContent>
-              </Card>
+              <CheckCircle2 size={42} color="var(--accent-teal)" style={{ marginBottom: '1rem' }} />
+              <h1 className="font-display" style={{ fontSize: '2rem', margin: '0 0 0.6rem' }}>
+                Thank you! Responses recorded.
+              </h1>
+              <p style={{ margin: '0 auto', maxWidth: '460px', color: 'var(--text-secondary)' }}>
+                {submittedInfo.message} ({submittedInfo.submitted_count} answer(s) saved).
+                Your freelancer can now finalize your project execution plan.
+              </p>
             </motion.div>
           ) : form ? (
             <form onSubmit={handleSubmit}>
-              <Card className="mb-6 border-border bg-card shadow-sm">
-                <CardHeader>
-                  <CardTitle className="font-display text-2xl sm:text-3xl">
-                    {form.title}
-                  </CardTitle>
-                  <CardDescription className="text-[0.96rem] leading-relaxed">
-                    {form.introduction}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Completion Progress</span>
-                    <span className="font-mono">
-                      {answeredCount} / {questions.length} ({progressPct}%)
-                    </span>
-                  </div>
-                  <Progress value={progressPct} className="h-2" />
-                </CardContent>
-              </Card>
+              <div className="surface-elevated" style={{ padding: '1.85rem', marginBottom: '1.5rem' }}>
+                <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.5rem)', margin: '0 0 0.55rem' }}>
+                  {form.title}
+                </h1>
+                <p style={{ margin: '0 0 1.35rem', color: 'var(--text-secondary)', fontSize: '0.96rem' }}>
+                  {form.introduction}
+                </p>
 
-              <div className="mb-7 grid gap-4">
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
+                    <span>Completion Progress</span>
+                    <span className="font-mono">{answeredCount} / {questions.length} ({progressPct}%)</span>
+                  </div>
+                  <div style={{ height: '6px', borderRadius: 'var(--radius-sm)', background: 'var(--border-subtle)', overflow: 'hidden' }}>
+                    <motion.div
+                      animate={{ width: `${progressPct}%` }}
+                      transition={{ duration: 0.28, ease: editorialEase }}
+                      style={{ height: '100%', background: 'var(--accent-teal)' }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gap: '1rem', marginBottom: '1.75rem' }}>
                 {questions.map((q) => {
                   const currentVal = answers[q.question_id];
                   const hasOptions = Array.isArray(q.options) && q.options.length > 0;
@@ -188,146 +188,149 @@ export default function PublicClientFormPage() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.3, ease: editorialEase }}
+                      className="surface-panel"
+                      style={{ padding: '1.4rem' }}
                     >
-                      <Card className="border-border bg-card shadow-xs">
-                        <CardContent className="space-y-3.5">
-                          <div className="flex items-center justify-between">
-                            <span className="font-mono text-xs text-primary">
-                              QUESTION {q.display_order}
-                            </span>
-                            <Badge variant="secondary" className="rounded-md">
-                              {q.field_type}
-                            </Badge>
-                          </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.45rem' }}>
+                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
+                          QUESTION {q.display_order}
+                        </span>
+                        <span className="badge badge-neutral">{q.field_type}</span>
+                      </div>
 
-                          <Label
-                            htmlFor={`q-${q.question_id}`}
-                            className="block text-base font-medium leading-snug text-foreground"
-                          >
-                            {q.question_text}
-                          </Label>
+                      <label
+                        htmlFor={`q-${q.question_id}`}
+                        style={{ display: 'block', fontSize: '1.02rem', fontWeight: 500, marginBottom: '0.85rem' }}
+                      >
+                        {q.question_text}
+                      </label>
 
-                          {q.field_type === 'Yes/No' ? (
-                            <div className="flex gap-2.5">
-                              {[
-                                { label: 'Yes', value: true },
-                                { label: 'No', value: false },
-                              ].map((opt) => {
-                                const selected = currentVal === opt.value;
-                                return (
-                                  <Button
-                                    key={opt.label}
-                                    type="button"
-                                    variant={selected ? 'default' : 'outline'}
-                                    onClick={() => setAnswer(q.question_id, opt.value)}
-                                    className="px-6"
-                                  >
-                                    {opt.label}
-                                  </Button>
-                                );
-                              })}
-                            </div>
-                          ) : q.field_type === 'Single choice' && hasOptions ? (
-                            <div className="grid gap-2">
-                              {q.options.map((opt) => {
-                                const selected = currentVal === opt;
-                                return (
-                                  <button
-                                    key={opt}
-                                    type="button"
-                                    onClick={() => setAnswer(q.question_id, opt)}
-                                    className={cn(
-                                      'w-full rounded-md border px-3.5 py-2.5 text-left text-sm transition-colors',
-                                      selected
-                                        ? 'border-primary bg-accent font-semibold text-foreground'
-                                        : 'border-input bg-white font-normal text-foreground hover:bg-secondary/60'
-                                    )}
-                                  >
-                                    {opt}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          ) : q.field_type === 'Multiple choice' && hasOptions ? (
-                            <div className="flex flex-wrap gap-2">
-                              {q.options.map((opt) => {
-                                const selected =
-                                  Array.isArray(currentVal) && currentVal.includes(opt);
-                                return (
-                                  <Button
-                                    key={opt}
-                                    type="button"
-                                    size="sm"
-                                    variant={selected ? 'default' : 'outline'}
-                                    onClick={() => toggleMultiOption(q.question_id, opt)}
-                                  >
-                                    {opt}
-                                  </Button>
-                                );
-                              })}
-                            </div>
-                          ) : q.field_type === 'Long text' ? (
-                            <Textarea
-                              id={`q-${q.question_id}`}
-                              rows={4}
-                              value={typeof currentVal === 'string' ? currentVal : ''}
-                              onChange={(e) => setAnswer(q.question_id, e.target.value)}
-                              placeholder="Share your details here..."
-                              className="bg-white"
-                            />
-                          ) : (
-                            <Input
-                              id={`q-${q.question_id}`}
-                              type="text"
-                              value={typeof currentVal === 'string' ? currentVal : ''}
-                              onChange={(e) => setAnswer(q.question_id, e.target.value)}
-                              placeholder="Type your answer..."
-                              className="bg-white"
-                            />
-                          )}
+                      {q.field_type === 'Yes/No' ? (
+                        <div style={{ display: 'flex', gap: '0.7rem' }}>
+                          {[
+                            { label: 'Yes', value: true },
+                            { label: 'No', value: false },
+                          ].map((opt) => {
+                            const selected = currentVal === opt.value;
+                            return (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                onClick={() => setAnswer(q.question_id, opt.value)}
+                                className={selected ? 'btn-primary' : 'btn-secondary'}
+                                style={{ padding: '0.52rem 1.25rem' }}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : q.field_type === 'Single choice' && hasOptions ? (
+                        <div style={{ display: 'grid', gap: '0.5rem' }}>
+                          {q.options.map((opt) => {
+                            const selected = currentVal === opt;
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => setAnswer(q.question_id, opt)}
+                                style={{
+                                  textAlign: 'left',
+                                  padding: '0.7rem 0.95rem',
+                                  borderRadius: 'var(--radius-sm)',
+                                  border: selected
+                                    ? '1px solid var(--accent-teal)'
+                                    : '1px solid var(--border-medium)',
+                                  background: selected ? 'var(--accent-teal-dim)' : '#FFFFFF',
+                                  color: 'var(--text-primary)',
+                                  fontWeight: selected ? 600 : 400,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : q.field_type === 'Multiple choice' && hasOptions ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
+                          {q.options.map((opt) => {
+                            const selected =
+                              Array.isArray(currentVal) && currentVal.includes(opt);
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => toggleMultiOption(q.question_id, opt)}
+                                className={selected ? 'btn-primary' : 'btn-secondary'}
+                                style={{ padding: '0.48rem 0.95rem', fontSize: '0.86rem' }}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : q.field_type === 'Long text' ? (
+                        <textarea
+                          id={`q-${q.question_id}`}
+                          rows={4}
+                          className="input-field"
+                          value={typeof currentVal === 'string' ? currentVal : ''}
+                          onChange={(e) => setAnswer(q.question_id, e.target.value)}
+                          placeholder="Share your details here..."
+                        />
+                      ) : (
+                        <input
+                          id={`q-${q.question_id}`}
+                          type="text"
+                          className="input-field"
+                          value={typeof currentVal === 'string' ? currentVal : ''}
+                          onChange={(e) => setAnswer(q.question_id, e.target.value)}
+                          placeholder="Type your answer..."
+                        />
+                      )}
 
-                          {showOtherInput && (
-                            <Input
-                              type="text"
-                              value={otherTexts[q.question_id] || ''}
-                              onChange={(e) =>
-                                setOtherTexts((prev) => ({
-                                  ...prev,
-                                  [q.question_id]: e.target.value,
-                                }))
-                              }
-                              placeholder="Please specify your 'Other' preference..."
-                              className="bg-white"
-                            />
-                          )}
-
-                          <Input
+                      {showOtherInput && (
+                        <div style={{ marginTop: '0.75rem' }}>
+                          <input
                             type="text"
-                            value={additionalDetails[q.question_id] || ''}
+                            className="input-field"
+                            value={otherTexts[q.question_id] || ''}
                             onChange={(e) =>
-                              setAdditionalDetails((prev) => ({
+                              setOtherTexts((prev) => ({
                                 ...prev,
                                 [q.question_id]: e.target.value,
                               }))
                             }
-                            placeholder="Optional additional notes..."
-                            className="bg-background text-xs"
+                            placeholder="Please specify your 'Other' preference..."
                           />
-                        </CardContent>
-                      </Card>
+                        </div>
+                      )}
+
+                      <div style={{ marginTop: '0.75rem' }}>
+                        <input
+                          type="text"
+                          className="input-field"
+                          value={additionalDetails[q.question_id] || ''}
+                          onChange={(e) =>
+                            setAdditionalDetails((prev) => ({
+                              ...prev,
+                              [q.question_id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Optional additional notes..."
+                          style={{ fontSize: '0.84rem', padding: '0.5rem 0.8rem', background: 'var(--bg-canvas)' }}
+                        />
+                      </div>
                     </motion.div>
                   );
                 })}
               </div>
 
-              <Button type="submit" size="lg" disabled={submitting}>
-                {submitting ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Send className="size-4" />
-                )}
+              <button type="submit" className="btn-primary" disabled={submitting}>
+                {submitting ? <Loader2 size={16} /> : <Send size={15} />}
                 {submitting ? 'Submitting Responses...' : 'Submit Clarification Answers'}
-              </Button>
+              </button>
             </form>
           ) : null}
         </div>

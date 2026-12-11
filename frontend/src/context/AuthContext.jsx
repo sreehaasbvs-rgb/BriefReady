@@ -16,7 +16,12 @@ export function AuthProvider({ children }) {
     }
     try {
       const me = await api.getMe();
-      setUser(me);
+      if (me && me.id) {
+        setUser(me);
+      } else {
+        setStoredToken(null);
+        setUser(null);
+      }
     } catch {
       setStoredToken(null);
       setUser(null);
@@ -31,14 +36,26 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const res = await api.login(credentials);
-    setStoredToken(res.access_token);
+    if (!res?.access_token || !res?.user) {
+      throw new Error('Unexpected authentication response from server.');
+    }
+    setStoredToken(res.access_token, {
+      rememberMe: Boolean(credentials?.remember_me),
+      expiresAt: res.expires_at || null,
+    });
     setUser(res.user);
     return res.user;
   };
 
   const signup = async (payload) => {
     const res = await api.signup(payload);
-    setStoredToken(res.access_token);
+    if (!res?.access_token || !res?.user) {
+      throw new Error('Unexpected signup response from server.');
+    }
+    setStoredToken(res.access_token, {
+      rememberMe: false,
+      expiresAt: res.expires_at || null,
+    });
     setUser(res.user);
     return res.user;
   };
@@ -50,6 +67,8 @@ export function AuthProvider({ children }) {
       // Clear local session regardless
     } finally {
       setStoredToken(null);
+      localStorage.removeItem('briefready_active_project_id');
+      localStorage.removeItem('briefready_recent_projects');
       setUser(null);
     }
   };
