@@ -95,9 +95,9 @@ export function QuestionsPanel({
   }
 
   return (
-    <div className="space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EAE6DC] bg-white px-4 py-3 shadow-2xs">
-        <div>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#EAE6DC] bg-white px-4 py-3 shadow-2xs">
+        <div className="min-w-0">
           <div className="text-xs font-semibold text-[#30312E]">
             Client Clarification Queue
           </div>
@@ -116,7 +116,7 @@ export function QuestionsPanel({
           variant="outline"
           disabled={questions.length === 0}
           onClick={handleCopyQuestions}
-          className="border-[#DCD6C8] bg-white text-xs font-medium text-[#30312E] hover:bg-[#F3EFE6] disabled:opacity-40"
+          className="min-h-[40px] w-full border-[#DCD6C8] bg-white text-xs font-medium text-[#30312E] hover:bg-[#F3EFE6] disabled:opacity-40 sm:w-auto"
         >
           {copied ? (
             <Check className="size-3.5 text-emerald-600" />
@@ -159,8 +159,8 @@ export function QuestionsPanel({
                 isPulsing && 'animate-pulse ring-2 ring-amber-400'
               )}
             >
-              <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 px-4 pb-2">
-                <div className="flex items-center gap-2">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 px-4 pb-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-[11px] text-[#91908A]">{q.id}</span>
                   <Badge
                     variant="outline"
