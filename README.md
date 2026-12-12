@@ -195,8 +195,8 @@ npm run build
 
 | Member | Focus & Contributions |
 | :--- | :--- |
-| **BVS Sreehaas** | **AI Pipeline & Backend Architecture** — Structured Gemini JSON prompt design (`temperature: 0`), Deterministic Quote-Lock substring verification engine, contradiction & risk detection, Readiness Score algorithm, Node.js API proxy, and Firebase Firestore real-time reply sync. |
-| **P. Laasya Nidhi** | **Frontend UI/UX & Interactive Traceability** — Split-screen workspace and visual status system (`Confirmed` / `Unclear` / `Missing`), click-to-highlight Evidence-to-Brief source cross-highlighting, inline editable brief with `To be confirmed` locks, deliverables checklist, and zero-login Client Clarification Form UI. |
+| **P. Laasya Nidhi** | **AI Pipeline & Backend Architecture** — Structured Gemini JSON prompt design (`temperature: 0`), Deterministic Quote-Lock substring verification engine, contradiction & risk detection, Readiness Score algorithm, Node.js API proxy, and Firebase Firestore real-time reply sync. |
+| **BVS SREEHAAS** | **Frontend UI/UX & Interactive Traceability** — Split-screen workspace and visual status system (`Confirmed` / `Unclear` / `Missing`), click-to-highlight Evidence-to-Brief source cross-highlighting, inline editable brief with `To be confirmed` locks, deliverables checklist, and zero-login Client Clarification Form UI. |
 
 ---
 
