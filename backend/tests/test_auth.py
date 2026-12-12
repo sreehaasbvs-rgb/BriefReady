@@ -148,3 +148,27 @@ def test_public_client_form_remains_unauthenticated(auth_client: TestClient) -> 
         json={"answers": [{"question_id": qid, "answer": "Clean editorial layout"}]},
     )
     assert public_submit.status_code == 201
+
+
+def test_live_demo_account_login(auth_client: TestClient) -> None:
+    bad_demo = auth_client.post(
+        "/api/v1/auth/login",
+        json={"email": "demo@briefready.ai", "password": "WrongPassword1"},
+    )
+    assert bad_demo.status_code == 401
+
+    demo_resp = auth_client.post(
+        "/api/v1/auth/login",
+        json={"email": "demo@briefready.ai", "password": "Demo@1234"},
+    )
+    assert demo_resp.status_code == 200
+    data = demo_resp.json()
+    assert data["user"]["email"] == "demo@briefready.ai"
+    assert data["access_token"]
+
+    me_resp = auth_client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {data['access_token']}"},
+    )
+    assert me_resp.status_code == 200
+    assert me_resp.json()["email"] == "demo@briefready.ai"
