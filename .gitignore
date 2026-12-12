@@ -9,7 +9,10 @@ __pycache__/
 .pytest_cache/
 
 # Local database files
-backend/*.db
+*.db
+**/*.db
+*.sqlite
+*.sqlite3
 
 # Virtual environments
 .venv/
@@ -21,3 +24,5 @@ backend/*.db
 .env.local
 **/.env.local
 .env*
+!.env.example
+!**/.env.example
