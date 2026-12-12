@@ -191,10 +191,15 @@ export default function PublicClientFormPage() {
                       className="surface-panel"
                       style={{ padding: '1.4rem' }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.45rem' }}>
-                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
-                          QUESTION {q.display_order}
-                        </span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                          <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
+                            QUESTION {q.display_order}
+                          </span>
+                          {q.priority === 'High' && (
+                            <span className="badge badge-coral">High Priority</span>
+                          )}
+                        </div>
                         <span className="badge badge-neutral">{q.field_type}</span>
                       </div>
 

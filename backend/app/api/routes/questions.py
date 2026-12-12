@@ -7,6 +7,8 @@ from app.database.repository import (
     add_custom_question,
     delete_question,
     get_project_questions,
+    update_all_question_statuses,
+    update_question_priority,
     update_question_status,
     update_question_text,
 )
@@ -15,6 +17,7 @@ from app.models.project import User
 from app.schemas.project import (
     ClarificationQuestionResponse,
     QuestionCreateRequest,
+    QuestionPriorityUpdateRequest,
     QuestionStatusUpdateRequest,
     QuestionUpdateRequest,
 )
@@ -82,6 +85,7 @@ def create_custom_question(
             related_requirement_id=payload.related_requirement_id,
             field_type=payload.field_type,
             options=payload.options,
+            priority=payload.priority,
         )
     except ValueError as exc:
         raise HTTPException(
@@ -90,6 +94,33 @@ def create_custom_question(
         ) from exc
 
     return ClarificationQuestionResponse.model_validate(question)
+
+
+@router.patch(
+    "/{project_id}/questions/status",
+    response_model=list[ClarificationQuestionResponse],
+)
+def change_all_question_statuses(
+    project_id: int,
+    payload: QuestionStatusUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[ClarificationQuestionResponse]:
+    """Bulk-update the status of every clarification question in a project."""
+    verify_project_ownership(db, project_id, current_user)
+    try:
+        questions = update_all_question_statuses(
+            db=db,
+            project_id=project_id,
+            status=payload.status,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    return [ClarificationQuestionResponse.model_validate(q) for q in questions]
 
 
 @router.patch(
@@ -113,6 +144,7 @@ def edit_project_question(
             question_text=payload.question_text,
             field_type=payload.field_type,
             options=payload.options,
+            priority=payload.priority,
         )
     except LookupError as exc:
         raise HTTPException(
@@ -147,6 +179,40 @@ def change_question_status(
             project_id=project_id,
             question_id=question_id,
             status=payload.status,
+        )
+    except LookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    return ClarificationQuestionResponse.model_validate(question)
+
+
+@router.patch(
+    "/{project_id}/questions/{question_id}/priority",
+    response_model=ClarificationQuestionResponse,
+)
+def change_question_priority(
+    project_id: int,
+    question_id: int,
+    payload: QuestionPriorityUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ClarificationQuestionResponse:
+    """Update the priority (High, Medium, Low) of a clarification question."""
+    verify_project_ownership(db, project_id, current_user)
+    try:
+        question = update_question_priority(
+            db=db,
+            project_id=project_id,
+            question_id=question_id,
+            priority=payload.priority,
         )
     except LookupError as exc:
         raise HTTPException(

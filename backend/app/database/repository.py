@@ -1,8 +1,10 @@
 import json
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session, selectinload
+
+from app.generation.question_generator import normalize_question_priority
 
 from app.models.project import (
     ClarificationForm,
@@ -338,6 +340,7 @@ def save_clarification_questions(
 
         raw_status = str(item.get("status") or "Pending")
         normalized_status = _normalize_question_status(raw_status)
+        normalized_priority = normalize_question_priority(item.get("priority"))
         options = item.get("options")
         options_json = json.dumps(options) if isinstance(options, list) and options else None
         existing_questions.add(question_text.lower())
@@ -348,6 +351,7 @@ def save_clarification_questions(
             reason=str(item.get("reason") or ""),
             field_type=str(item.get("field_type") or "Short text"),
             options_json=options_json,
+            priority=normalized_priority,
             status=normalized_status,
         )
         db.add(record)
@@ -387,22 +391,38 @@ def get_project_analysis_data(db: Session, project_id: int) -> dict[str, Any] | 
     }
 
 
+def _question_priority_order():
+    return case(
+        (ClarificationQuestion.priority == "High", 0),
+        (ClarificationQuestion.priority == "Medium", 1),
+        (ClarificationQuestion.priority == "Low", 2),
+        else_=1,
+    )
+
+
 def get_project_questions(
     db: Session,
     project_id: int,
     status: str | None = None,
 ) -> list[ClarificationQuestion]:
-    """Retrieve clarification questions for a project, optionally filtered by status."""
+    """Retrieve clarification questions for a project, prioritizing High->Low for approved sends."""
     _require_project(db, project_id)
 
-    stmt = (
-        select(ClarificationQuestion)
-        .where(ClarificationQuestion.project_id == project_id)
-        .order_by(ClarificationQuestion.id.asc())
+    stmt = select(ClarificationQuestion).where(
+        ClarificationQuestion.project_id == project_id
     )
     if status is not None:
         normalized_status = _normalize_question_status(status)
         stmt = stmt.where(ClarificationQuestion.status == normalized_status)
+        if normalized_status == "Approved":
+            stmt = stmt.order_by(
+                _question_priority_order().asc(),
+                ClarificationQuestion.id.asc(),
+            )
+        else:
+            stmt = stmt.order_by(ClarificationQuestion.id.asc())
+    else:
+        stmt = stmt.order_by(ClarificationQuestion.id.asc())
 
     return list(db.scalars(stmt).all())
 
@@ -415,6 +435,7 @@ def add_custom_question(
     related_requirement_id: int | None = None,
     field_type: str | None = None,
     options: list[str] | None = None,
+    priority: str | None = None,
 ) -> ClarificationQuestion:
     """Add a custom clarification question to a project, preventing duplicates."""
     _require_project(db, project_id)
@@ -457,6 +478,7 @@ def add_custom_question(
         reason=reason.strip() or "Added by freelancer",
         field_type=resolved_field_type,
         options_json=options_json,
+        priority=normalize_question_priority(priority),
         status="Pending",
     )
     db.add(record)
@@ -472,6 +494,7 @@ def update_question_text(
     question_text: str,
     field_type: str | None = None,
     options: list[str] | None = None,
+    priority: str | None = None,
 ) -> ClarificationQuestion:
     """Edit the text (and optionally type/options) of an existing project question."""
     question = _get_project_question(db, project_id, question_id)
@@ -505,6 +528,22 @@ def update_question_text(
     if options is not None:
         clean_options = [opt.strip() for opt in options if isinstance(opt, str) and opt.strip()]
         question.options_json = json.dumps(clean_options) if clean_options else None
+    if priority is not None:
+        question.priority = normalize_question_priority(priority)
+    db.commit()
+    db.refresh(question)
+    return question
+
+
+def update_question_priority(
+    db: Session,
+    project_id: int,
+    question_id: int,
+    priority: str,
+) -> ClarificationQuestion:
+    """Update the priority (High, Medium, Low) of a project question."""
+    question = _get_project_question(db, project_id, question_id)
+    question.priority = normalize_question_priority(priority)
     db.commit()
     db.refresh(question)
     return question
@@ -522,6 +561,26 @@ def update_question_status(
     db.commit()
     db.refresh(question)
     return question
+
+
+def update_all_question_statuses(
+    db: Session,
+    project_id: int,
+    status: str,
+) -> list[ClarificationQuestion]:
+    """Bulk-update the review status of all clarification questions in a project."""
+    normalized_status = _normalize_question_status(status)
+    questions = get_project_questions(db, project_id)
+    changed = False
+    for question in questions:
+        if question.status != normalized_status:
+            question.status = normalized_status
+            changed = True
+    if changed:
+        db.commit()
+        for question in questions:
+            db.refresh(question)
+    return questions
 
 
 def delete_question(

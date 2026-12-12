@@ -1,6 +1,73 @@
 import re
 from typing import Any
 
+PRIORITY_RANK: dict[str, int] = {
+    "High": 0,
+    "Medium": 1,
+    "Low": 2,
+}
+
+ALLOWED_QUESTION_PRIORITIES: dict[str, str] = {
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+}
+
+_HIGH_PRIORITY_CATEGORIES: set[str] = {
+    "Payment requirements",
+    "Authentication",
+    "Security",
+    "User roles and permissions",
+    "Order fulfillment",
+    "Timeline and scope",
+}
+
+_LOW_PRIORITY_CATEGORIES: set[str] = {
+    "Deployment",
+    "Maintenance",
+}
+
+_HIGH_PRIORITY_TEXT_PATTERN = re.compile(
+    r"\b(?:conflicts?|conflicting|payment|pay|access|sensitive|launch\s+timeframe|orders?|bookings?|deliver|delivery|existing\s+tools)\b",
+    re.IGNORECASE,
+)
+
+_LOW_PRIORITY_TEXT_PATTERN = re.compile(
+    r"\b(?:domain|hosting|post-launch|after\s+launch|update\s+content)\b",
+    re.IGNORECASE,
+)
+
+
+def normalize_question_priority(priority: str | None) -> str:
+    """Validate and normalize a clarification question priority."""
+    if priority is None:
+        return "Medium"
+    key = priority.strip().lower()
+    if key not in ALLOWED_QUESTION_PRIORITIES:
+        raise ValueError(
+            f"Invalid question priority '{priority}'. Must be one of: High, Medium, Low."
+        )
+    return ALLOWED_QUESTION_PRIORITIES[key]
+
+
+def infer_question_priority(
+    question_text: str,
+    reason: str = "",
+    category: str | None = None,
+) -> str:
+    """Determine High/Medium/Low priority for a clarification question."""
+    if category in _HIGH_PRIORITY_CATEGORIES:
+        return "High"
+    if category in _LOW_PRIORITY_CATEGORIES:
+        return "Low"
+
+    combined = f"{question_text} {reason}"
+    if _HIGH_PRIORITY_TEXT_PATTERN.search(combined):
+        return "High"
+    if _LOW_PRIORITY_TEXT_PATTERN.search(combined):
+        return "Low"
+    return "Medium"
+
 
 def _normalize_question(text: str) -> str:
     """Normalize question text for duplicate detection."""
@@ -224,6 +291,9 @@ def generate_clarification_questions(
                 "reason": reason,
                 "field_type": field_type,
                 "options": options,
+                "priority": infer_question_priority(
+                    formatted, reason, related_category
+                ),
                 "status": "pending",
                 "editable": True,
             }

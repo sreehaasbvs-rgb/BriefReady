@@ -301,10 +301,15 @@ export default function FormGenerationPage() {
                       border: '1px solid var(--border-subtle)',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                      <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
-                        Q{q.display_order}
-                      </span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
+                          Q{q.display_order}
+                        </span>
+                        <span className={q.priority === 'High' ? 'badge badge-coral' : 'badge badge-neutral'}>
+                          {q.priority || 'Medium'} Priority
+                        </span>
+                      </div>
                       <span className="badge badge-neutral">{q.field_type}</span>
                     </div>
                     <div style={{ fontSize: '0.95rem', fontWeight: 500 }}>{q.question_text}</div>

@@ -8,7 +8,10 @@ from app.classification.classifier import classify_requirements
 from app.database.repository import _normalize_question_status
 from app.extraction.extractor import extract_requirements
 from app.extraction.missing_info import detect_missing_information
-from app.generation.question_generator import generate_clarification_questions
+from app.generation.question_generator import (
+    generate_clarification_questions,
+    normalize_question_priority,
+)
 from app.models.project import (
     ClarificationQuestion,
     MissingInformation,
@@ -131,6 +134,7 @@ def run_initial_analysis(
                 reason=str(item.get("reason") or ""),
                 field_type=str(item.get("field_type") or "Short text"),
                 options_json=options_json,
+                priority=normalize_question_priority(item.get("priority")),
                 status=_normalize_question_status(str(item.get("status") or "Pending")),
             )
             db.add(q_record)
