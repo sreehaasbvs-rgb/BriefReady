@@ -2,15 +2,15 @@
 
 # BriefReady
 
-### *From Ambiguity to Execution: Structuring Vague Project Requests*
+### *From Ambiguity to Execution: Deterministic Requirement Intelligence & Client Clarification*
 
-[![React 18](https://img.shields.io/badge/React-18-0E5A54?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-Frontend-0E5A54?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-Styled-0E5A54?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Gemini AI](https://img.shields.io/badge/Gemini-JSON_Mode-E77B5B?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
-[![Firebase Firestore](https://img.shields.io/badge/Firebase-Firestore_Sync-E77B5B?style=for-the-badge&logo=firebase&logoColor=white)](https://firebase.google.com/)
+[![React 19](https://img.shields.io/badge/React-19-0E5A54?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
+[![Vite 6](https://img.shields.io/badge/Vite-6-0E5A54?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-0E5A54?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![SQLAlchemy 2](https://img.shields.io/badge/SQLAlchemy-2-E77B5B?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
+[![23 Languages](https://img.shields.io/badge/Localization-23_Languages-E77B5B?style=for-the-badge)](#core-features)
 
-**AI-powered requirement auditing, evidence-grounded brief generation, and zero-login client clarification.**
+**AI-assisted deterministic requirement intelligence, evidence-locked brief auditing, zero-login client clarification in 23 languages, and execution report generation.**
 
 Built by **Team GLITCH** — **BVS Sreehaas** & **P. Laasya Nidhi**
 
@@ -20,188 +20,192 @@ Built by **Team GLITCH** — **BVS Sreehaas** & **P. Laasya Nidhi**
 
 ## Table of Contents
 
-- [The Problem](#the-problem)
-- [Target Audience](#target-audience)
-- [Our Solution](#our-solution)
-- [Why BriefReady Is Unique](#why-briefready-is-unique)
-- [Key Features & End-to-End Workflow](#key-features--end-to-end-workflow)
-- [AI Intelligence & Trust Guardrails](#ai-intelligence--trust-guardrails)
-- [Technology Stack & Architecture](#technology-stack--architecture)
-- [Quick Start](#quick-start)
-- [Team GLITCH](#team-glitch)
+- [1. Overview & Judge Demo Access](#1-overview--judge-demo-access)
+- [2. Core Features](#2-core-features)
+- [3. Post-Round 2 Improvements](#3-post-round-2-improvements)
+- [4. Architecture & Tech Stack](#4-architecture--tech-stack)
+- [5. Local Setup & Running Instructions](#5-local-setup--running-instructions)
+- [6. Running Automated Tests](#6-running-automated-tests)
+- [7. Product Roadmap](#7-product-roadmap)
 
 ---
 
-## The Problem
+## 1. Overview & Judge Demo Access
 
-Clients routinely approach developers, freelancers, and agencies with **vague, informal, or incomplete project ideas**—scattered across emails, chat threads, or brief call notes—without clear scope, technical constraints, or expected outcomes.
+**BriefReady** helps freelancers, software agencies, and engineering teams turn unstructured, multi-speaker client briefs (WhatsApp/Slack chat threads, call notes, or mixed-language messages) into **verified, quote-grounded requirements**, **prioritized clarification workflows**, and **execution-ready project reports**—without hallucinating unstated scope.
 
-### Existing Challenges
+### Judge / Demo Access
 
-| Challenge | What Happens in Practice |
+The FastAPI backend automatically seeds the demo account on startup (`ensure_demo_user`), and the Login page includes a dedicated **Judge / Demo Access** card with one-click credential filling (`Fill Demo Credentials`) and instant demo sign-in (`Continue with Live Demo Account`):
+
+| Credential | Value |
 | :--- | :--- |
-| **Vague & Ambiguous Instructions** | Requests rely on open-ended phrasing (*"make it modern"*, *"fast"*, *"like Uber"*) with no measurable criteria. |
-| **Missing Features & Details** | Critical specifications—auth, integrations, budgets, timelines, edge cases—are left unstated. |
-| **Conflicting Requirements** | Clients accidentally contradict themselves across paragraphs (e.g., *"tight 3-week MVP"* vs. *"full custom ERP & multi-tenant portal"*). |
-| **Repeated Clarification Cycles** | Teams spend days bouncing back and forth over email and calls just to agree on what is being built. |
-| **Unstructured Documentation** | Raw notes are hard to turn into an actionable, traceable specification before coding starts. |
+| **Email** | `demo@briefready.ai` |
+| **Password** | `Demo@1234` |
 
-### Consequences
-
-- **Development Delays** caused by late-stage discovery of missing requirements.
-- **Scope Creep & Increased Costs** when unverified assumptions turn into unplanned work.
-- **Incorrect Feature Implementation** from guessing what the client meant.
-- **Rework & Maintenance Overhead** when misaligned expectations surface after delivery.
-- **Client Dissatisfaction** driven by misunderstandings between business goals and engineering output.
+- **Live Frontend:** [https://brief-ready-web-one.vercel.app](https://brief-ready-web-one.vercel.app)
+- **Live Backend API:** [https://brief-ready-ten.vercel.app](https://brief-ready-ten.vercel.app)
 
 ---
 
-## Target Audience
+## 2. Core Features
 
-- **Freelancers** — Protect fixed-price scopes and eliminate endless discovery back-and-forth.
-- **Development Teams** — Start sprints with verified requirements, clear deliverables, and flagged risks.
-- **Software Agencies** — Standardize client onboarding and generate audit-ready project briefs in minutes.
-- **Clients & Project Owners** — Answer focused, jargon-free clarification questions via a single shareable link—no account required.
-
----
-
-## Our Solution
-
-**BriefReady** bridges the communication gap between non-technical clients and engineering teams by converting unstructured natural-language requests into **verified, editable, evidence-grounded project documentation**.
-
-Instead of hallucinating missing details or blindly summarizing raw text, BriefReady:
-
-1. **Audits raw client input** and classifies every requirement into **`Confirmed`**, **`Unclear`**, or **`Missing`**.
-2. **Locks confirmed claims to verbatim client quotes (`[Q-XX]`)** using a deterministic substring verification guard.
-3. **Detects vague terminology and requirement contradictions** before a single line of code is written.
-4. **Generates a zero-login Client Clarification Form** synced in real time so clients can resolve open questions directly.
-5. **Re-audits client replies** in a closed feedback loop to recalculate the **Readiness Score** and produce a final **Editable Brief**, **Deliverables Checklist**, and **Developer Report**.
+- **7-Step Guided Workspace (`Overview` → `Requirements` → `Questions` → `Client Form` → `Responses` → `Reanalysis` → `Execution Report`):**
+  1. **Overview:** Submit raw project briefs with independent input-language auto-detection and output-language selection.
+  2. **Requirements:** Review extracted requirements categorized into `Functional`, `Non-functional`, `UI/UX`, `Technical`, `Infrastructure`, `Business`, `Constraint`, and `Unclear`, with validation statuses (`Supported`, `Needs Review`, `Confirmed`, `Unsupported`), source quotes, and **post-approval impact tracking**.
+  3. **Questions:** Curate prioritized (`High` / `Medium` / `Low`) clarification questions with approve/reject controls, inline editing, priority reordering, and custom question creation.
+  4. **Client Form:** Generate a dynamic clarification form and public zero-login shareable link (`/client-form/:token`).
+  5. **Responses:** Review submitted client answers, selected choices, and additional notes.
+  6. **Reanalysis:** Run semantic post-clarification reanalysis comparing initial requirements against confirmed client replies while separating resolved decisions from unresolved gaps.
+  7. **Execution Report:** Generate a structured blueprint covering Project Overview, Confirmed Features, Functional Specs, UI/UX Specs, Technical & Infrastructure Requirements, Deliverables, Grouped Development Tasks (`T-01`+), Dependencies & Constraints, Pending Client Decisions, and Advisory Recommendations.
+- **Quote-Locked Requirement Extraction:** Preserves verbatim `source_sentence` evidence on every requirement and blocks ungrounded assertions from entering confirmed scope.
+- **Automated Contradiction & Conditional Dependency Detection:** Surfaces inter-speaker contradictions (`skip offline storage` vs. `zero cellular signal`, `skip RFID... use facial-recognition` vs. `use RFID instead of face scans`, `skip NFC... scan QR` vs. `use NFC instead of paper QR`) and conditional vendor branches (`if ...; otherwise ...`) as Priority-1 `High` clarification questions citing both sides.
+- **Zero-Login Client Form with 23-Language Localization:** Supports English + all 22 constitutionally scheduled Indian languages (`hi`, `te`, `ta`, `kn`, `ml`, `bn`, `mr`, `gu`, `pa`, `ur`, `as`, `or`, `ne`, `kok`, `mai`, `doi`, `brx`, `sa`, `mni`, `sat`, `ks`, `sd`), script-aware line-height, and automatic RTL layout (`ur`, `ks`, `sd`) while submitting canonical English option values cleanly to FastAPI.
 
 ---
 
-## Why BriefReady Is Unique
+## 3. Post-Round 2 Improvements
 
-| Pillar | What It Means |
-| :--- | :--- |
-| **01 · Evidence-Grounded AI** | Every `Confirmed` requirement must link to an exact verbatim quote (`[Q-XX]`) from the client's original text. Clicking any quote or badge cross-highlights the exact source wording. |
-| **02 · Human-in-the-Loop Intelligence** | Unconfirmed gaps are explicitly marked **`To be confirmed`**—never guessed—and resolved through a live, zero-login client clarification workflow. |
-| **03 · Adaptive Intelligence** | Combines structured Gemini JSON-mode auditing (`temperature: 0`), deterministic verification guardrails, real-time Firestore reply syncing, and a silent local forensic fallback for uninterrupted operation. |
-
----
-
-## Key Features & End-to-End Workflow
-
-```mermaid
-flowchart LR
-    A["1. Client Input<br/>(Paste Text / .txt / .md)"] --> B["2. Analyze & Extract<br/>(Gemini JSON + Guard)"]
-    B --> C["3. Classify & Validate<br/>(Confirmed / Unclear / Missing)"]
-    C --> D["4. Gap & Conflict Analysis<br/>(Vague Terms & Contradictions)"]
-    D --> E["5. Zero-Login Clarification<br/>(Shareable Client Form)"]
-    E --> F["6. Real-Time Reply Sync<br/>(Firestore Live Update)"]
-    F --> G["7. AI Re-Audit Loop<br/>(Updated Readiness Score)"]
-    G --> H["8. Execution Ready<br/>(Editable Brief, Deliverables & Report)"]
-```
-
-### Workspace Capabilities
-
-- **Dual-Layer Source Evidence Viewer**
-  - Highlights verified verbatim quotes (`[Q-XX]`) in emerald/teal and vague/ambiguous phrases (`VAGUE`) in amber with dark tooltips.
-  - Bidirectional scroll-and-pulse cross-highlighting between the source text and extracted brief items.
-- **Structured 3-Column Audit Workspace**
-  - **Panel 1 — Client Brief Input:** Paste raw emails/notes or drop `.txt` / `.md` files above a dedicated Dual-Layer Original Source Wording viewer.
-  - **Panel 2 — Extracted Brief & Deliverables:** View `Confirmed`, `Unclear`, and `Missing` classifications, edit inline fields with `To be confirmed` safety locks, inspect detected contradictions, and manage the deliverables checklist.
-  - **Panel 3 — Client Clarification Questions:** Prioritized questions tied to gaps and conflicts, with live status tracking (`Answered` indicators when client replies sync in) and 1-click copy/share formatting.
-- **Zero-Login Client Clarification Page**
-  - Clients open a dedicated view to answer only the open questions for their project—no sign-up or workspace access required.
-  - Submitted answers sync back to the developer's workspace in real time via Firebase Firestore, triggering a highlighted **Re-Audit** prompt.
-- **Developer Report Export**
-  - Generates a clean, structured Developer Report summarizing scope, confirmed requirements, unresolved risks, deliverables, and readiness score.
+- **Mixed-Chat & Multi-Speaker Thread Intelligence (`preprocessing.py`, `extractor.py`, `conflicts.py`):**
+  - Strips bracketed chat timestamps (`[10:14 AM, 12/11/2026] Speaker (Role):`), conversational greetings (`Morning team!`, `Good catch Meera`), acknowledgments (`Fair point Ananya`, `Agreed`, `Makes sense`), sign-offs (`Let's get started ASAP!`), lead-ins (`Also add `, `We also need `), and pre-em-dash meta-intro clauses (`Sharing quick notes from our depot sync for VoltPulse—...`).
+  - Honors mid-thread scope retractions (`scratch ...`, `drop ... from v1`, `actually no ...`), including token-overlap matching and **partial branch removal on coordinated `X and Y` sentences** (dropping retracted `X` while keeping surviving `Y`).
+  - Detects polarity and replacement reversals (`skip/avoid <A> ... use <B>` vs. `must/use <A'> instead of <B'>`) ignoring descriptive modifiers (`rugged`, `waterproof`, `industrial`, `printed paper`).
+- **Post-Approval Impact Tracking (`impact_service.py`, `RequirementReviewPage.jsx`, `ExecutionReportPage.jsx`):**
+  - Tracks structured before/after diffs (`added`, `modified`, `removed`) after baseline sign-off and maps affected scope deterministically to roadmap tasks (`T-01`–`T-05`) with visual diff badges and highlighted roadmap tasks.
+- **Reanalysis & Execution Report Cleanup (`response_service.py`, `reply_analysis.py`, `reanalysis_service.py`, `report_service.py`):**
+  - Replaces rejected contradiction headlines (`skip ...`) with the confirmed client resolution instead of appending parenthetical notes.
+  - Resolves explicit conditional baseline answers (`Ship fallback in v1 and add live toggle in Phase 2`, `Lock ... as the v1 baseline`), supersedes raw unconfirmed `if ...; otherwise ...` clauses, maps `Yes`/`No` replies semantically, and deduplicates Section 7 (`Pending Client Decisions`) cleanly while excluding rejected questions.
+- **Domain/Role Gating & 23-Language UI/Question Coverage (`missing_info.py`, `question_generator.py`, `frontend/src/i18n/`):**
+  - Gates consumer `UPI` / `Cash on delivery` and storefront `update content, items, or prices` prompts away from B2B billing/operations portals, scaffolds B2B billing workflow prompts, scopes `faculty`/`student` templates strictly to academic contexts, expands operational role detection, and delivers 100% 23-language key parity verified by `verifyI18n.mjs`.
 
 ---
 
-## AI Intelligence & Trust Guardrails
-
-BriefReady is engineered so the AI **cannot silently invent requirements**:
-
-- **Structured JSON Schema Mode (`temperature: 0`)** — Powered by `gemini-3.5-flash-lite` via a server-side Node.js API proxy (`frontend/api/_lib/geminiBrief.js`), ensuring deterministic, schema-compliant responses while keeping API keys off the client.
-- **Deterministic Quote-Lock Substring Verification (`verifyBriefPayload`)** — After the model responds, the server checks that every `[Q-XX]` quote attributed to a `Confirmed` requirement actually exists in the client's original input. Any unverified claim is automatically downgraded to `Unclear` / `"To be confirmed"`.
-- **Contradiction & Risk Detection** — Automatically surfaces conflicting timeline, budget, or scope statements so teams address tradeoffs early.
-- **Readiness Score Algorithm** — Quantifies specification completeness across confirmed scope, unresolved gaps, and active conflicts, updating dynamically after every **Re-Audit**.
-- **Resilient Local Forensic Fallback (`frontend/src/lib/localAnalyzer.js`)** — Keeps extraction and clarification generation functional even without external API connectivity.
-
----
-
-## Technology Stack & Architecture
+## 4. Architecture & Tech Stack
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend UI** | React 18, Vite, Tailwind CSS, shadcn/ui, `lucide-react` |
-| **API Proxy & Serverless** | Node.js Serverless Proxy (`frontend/server.js`, `frontend/api/analyze.js`, `frontend/api/re-audit.js`) |
-| **AI Pipeline** | Google Gemini (`gemini-3.5-flash-lite`, JSON mode at `temperature: 0`) + Deterministic Quote-Lock Guard |
-| **Real-Time Sync & Storage** | Firebase Firestore (`onSnapshot` live client reply sync) + `localStorage` |
-| **Testing** | Vitest (`tests/unit/briefReady.unit.test.js`) & Playwright (`tests/e2e/briefReady.e2e.spec.js`) |
+| **Frontend UI** | React 19, Vite 6, React Router 7, Framer Motion 12, GSAP 3, `lucide-react`, custom editorial CSS design tokens (`tokens.css` / `global.css`) |
+| **Backend API** | Python 3.11+, FastAPI, Pydantic v2, Uvicorn |
+| **Database & ORM** | SQLAlchemy 2 + SQLite (`briefready.db` locally; `/tmp/briefready.db` or `DATABASE_URL` on serverless) |
+| **NLP & Intelligence Engine** | Deterministic multi-stage pipeline: preprocessing & 23-language normalization (`app/nlp/`), extraction & conflict/conditional detection (`app/extraction/`), context classifier (`app/classification/`), quote validator (`app/validation/`), priority question generator (`app/generation/`), reply analyzer & post-clarification reanalysis (`app/services/`) |
+| **Testing & Verification** | Pytest (`backend/tests/`), i18n parity check (`frontend/scripts/verifyI18n.mjs`), Vite production build |
 
-### Project Structure
+### Repository Layout
 
 ```text
 BriefReady/
-├── frontend/                  # React 18 + Vite + Tailwind + Node.js API Proxy
-│   ├── api/                   # Serverless endpoints (analyze.js, re-audit.js, _lib/geminiBrief.js)
+├── backend/
+│   ├── app/
+│   │   ├── api/routes/          # Auth, projects, questions, forms, public_forms endpoints
+│   │   ├── classification/      # Requirement category classifier
+│   │   ├── core/                # Password scrypt hashing, bearer session auth, ownership checks
+│   │   ├── database/            # SQLAlchemy engine, schema migrations, repository queries
+│   │   ├── extraction/          # Extractor, conflicts/conditionals, missing-info rules
+│   │   ├── forms/               # Form generation, shareable token links, clause-level reply splitter
+│   │   ├── generation/          # Priority-ordered clarification question generator
+│   │   ├── models/              # ORM models (User, Project, Requirement, Questions, Forms, Report)
+│   │   ├── nlp/                 # Chat preprocessing, 22-language normalization, localization, reply analysis
+│   │   ├── schemas/             # Pydantic request/response schemas
+│   │   ├── services/            # Initial analysis, post-clarification reanalysis, impact tracking, report builder
+│   │   ├── validation/          # Source-quote & contradiction validation
+│   │   └── main.py              # FastAPI app, CORS, startup init_db + ensure_demo_user
+│   ├── tests/                   # Unit, regression, multilingual, and end-to-end API pytest suite
+│   └── requirements.txt
+├── frontend/
+│   ├── scripts/verifyI18n.mjs   # 23-language parity & no-English-fallback verification script
 │   ├── src/
-│   │   ├── components/        # Workspace panels, EvidenceViewer, ClientForm, DeveloperReportDialog
-│   │   ├── hooks/             # useBriefWorkspace (state + Firestore live sync)
-│   │   └── lib/               # firebase.js, localAnalyzer.js, brief utilities
-│   ├── tests/                 # Vitest unit tests & Playwright E2E specs
-│   ├── server.js              # Local Node.js API proxy server
-│   └── package.json           # dev, api, dev:all, build, test:unit, test:e2e
-├── backend/                   # Python FastAPI backend
+│   │   ├── api/client.js        # REST API client
+│   │   ├── components/          # Shared auth/common/motion components
+│   │   ├── context/             # AuthContext & LanguageContext (RTL + script line-height handling)
+│   │   ├── i18n/                # 23-language dictionaries & question card localizer
+│   │   ├── layouts/             # WorkspaceLayout (rail, mobile stage strip, breadcrumb, language switcher)
+│   │   ├── pages/               # 7 workspace stages, login/signup, projects dashboard, public client form
+│   │   └── styles/              # tokens.css & global.css
+│   ├── package.json
+│   └── vercel.json
 └── README.md
 ```
 
 ---
 
-## Quick Start
+## 5. Local Setup & Running Instructions
 
 ### Prerequisites
 
-- **Node.js** (v18+ recommended) and **npm**
-- A **Gemini API key** (configured in `frontend/.env` for live AI auditing; local fallback works without one)
+- **Python** 3.11+
+- **Node.js** 18+ and **npm**
 
-### Run the Frontend & API Proxy
+### 1) Start the FastAPI Backend (`http://127.0.0.1:8000`)
+
+**Windows PowerShell:**
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**macOS / Linux:**
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+### 2) Start the React + Vite Frontend (`http://localhost:5173`)
+
+Open a second terminal from the repository root:
 
 ```bash
 cd frontend
 npm install
-npm run dev:all
+npm run dev
 ```
 
-This starts:
-- **Node.js API Proxy** on `http://127.0.0.1:3001`
-- **Vite Dev Server** on `http://localhost:5173`
+Once both servers are running:
+- **Frontend Workspace:** `http://localhost:5173`
+- **Backend API & Docs:** `http://127.0.0.1:8000` (`http://127.0.0.1:8000/docs`)
+- Sign in immediately using **Judge / Demo Access** (`demo@briefready.ai` / `Demo@1234`) or click **Fill Demo Credentials** / **Continue with Live Demo Account**.
 
-### Verification & Build
+---
+
+## 6. Running Automated Tests
+
+### Backend Test Suite (Pytest)
+
+From the repository root:
+
+```powershell
+backend\.venv\Scripts\pytest.exe backend\tests -q
+```
+
+*(On macOS/Linux with `backend/.venv` active: `pytest backend/tests -q`)*
+
+### Frontend i18n Parity & Production Build
 
 ```bash
-# Run unit tests (Vitest)
-npm run test:unit
-
-# Build production bundle
-npm run build
+npm --prefix frontend run verify:i18n
+npm --prefix frontend run build
 ```
 
 ---
 
-## Team GLITCH
+## 7. Product Roadmap
 
-| Member | Focus & Contributions |
-| :--- | :--- |
-| **P. Laasya Nidhi** | **AI Pipeline & Backend Architecture** — Structured Gemini JSON prompt design (`temperature: 0`), Deterministic Quote-Lock substring verification engine, contradiction & risk detection, Readiness Score algorithm, Node.js API proxy, and Firebase Firestore real-time reply sync. |
-| **BVS SREEHAAS** | **Frontend UI/UX & Interactive Traceability** — Split-screen workspace and visual status system (`Confirmed` / `Unclear` / `Missing`), click-to-highlight Evidence-to-Brief source cross-highlighting, inline editable brief with `To be confirmed` locks, deliverables checklist, and zero-login Client Clarification Form UI. |
+- **Phase 1 (Current v1 Release):**
+  - 7-stage guided project workspace, mixed-chat preprocessing, quote-locked requirement validation, contradiction & conditional dependency detection, curation queue, zero-login shareable client form, semantic reanalysis, post-approval impact tracking, Execution Report generation, and 23-language localization.
+- **Phase 2 (Team Workflow & Issue Sync):**
+  - One-click Markdown/PDF Execution Report export, Jira / Linear / GitHub Issues task synchronization, and multi-stakeholder review links with role-attributed sign-off.
+- **Phase 3 (Enterprise Document Ingestion & Versioning):**
+  - Direct PDF/DOCX RFP document ingestion alongside multi-thread chat imports, versioned requirement baseline diffing across multiple clarification rounds, and organization-level Postgres persistence.
 
 ---
 
 <div align="center">
 
-*BriefReady — Turn vague client ideas into verified, execution-ready project briefs.*
+*BriefReady — Turn messy client conversations into verified, execution-ready plans.*
 
 </div>

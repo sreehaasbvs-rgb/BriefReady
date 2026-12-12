@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, KeyRound, Loader2 } from 'lucide-react';
 import { AuthShowcasePanel } from '../components/auth/AuthShowcasePanel';
 import { AuthLanguageBar } from '../components/auth/LanguageSelectorPopover';
 import { ErrorBanner } from '../components/common/ErrorBanner';
@@ -20,6 +20,7 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const submitButtonRef = useRef(null);
 
   const rawFrom = location.state?.from;
   const destination =
@@ -62,6 +63,15 @@ export default function LoginPage() {
 
   const handleDemoLogin = async () => {
     await authenticate('demo@briefready.ai', 'Demo@1234');
+  };
+
+  const handleFillDemo = () => {
+    setError('');
+    setEmail('demo@briefready.ai');
+    setPassword('Demo@1234');
+    requestAnimationFrame(() => {
+      submitButtonRef.current?.focus();
+    });
   };
 
   return (
@@ -149,7 +159,13 @@ export default function LoginPage() {
                 <span>{t('auth.login.remember')}</span>
               </label>
 
-              <MagneticButton type="submit" className="btn-primary" disabled={submitting} style={{ width: '100%', minHeight: '46px' }}>
+              <MagneticButton
+                ref={submitButtonRef}
+                type="submit"
+                className="btn-primary"
+                disabled={submitting}
+                style={{ width: '100%', minHeight: '46px' }}
+              >
                 {submitting ? <Loader2 size={16} /> : null}
                 {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
                 {!submitting && <ArrowRight size={15} />}
@@ -166,6 +182,69 @@ export default function LoginPage() {
                 {t('auth.login.demo')}
               </button>
             </form>
+
+            {/* Judge / Demo Access Credentials Card */}
+            <div
+              style={{
+                marginTop: '1.25rem',
+                padding: '0.95rem 1.05rem',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--accent-teal-dim)',
+                border: '1px solid var(--accent-teal-border)',
+                display: 'grid',
+                gap: '0.65rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    color: 'var(--accent-teal)',
+                  }}
+                >
+                  <KeyRound size={14} />
+                  Judge / Demo Access
+                </span>
+                <button
+                  type="button"
+                  onClick={handleFillDemo}
+                  disabled={submitting}
+                  className="btn-secondary"
+                  style={{
+                    padding: '0.32rem 0.72rem',
+                    fontSize: '0.78rem',
+                    minHeight: 'auto',
+                    borderColor: 'var(--accent-teal-border)',
+                    color: 'var(--accent-teal)',
+                  }}
+                >
+                  Fill Demo Credentials
+                </button>
+              </div>
+              <div
+                className="font-mono"
+                style={{
+                  display: 'grid',
+                  gap: '0.25rem',
+                  fontSize: '0.8rem',
+                  color: 'var(--text-primary)',
+                  wordBreak: 'break-word',
+                }}
+              >
+                <div>
+                  <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Email:</span>{' '}
+                  <span>demo@briefready.ai</span>
+                </div>
+                <div>
+                  <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Password:</span>{' '}
+                  <span>Demo@1234</span>
+                </div>
+              </div>
+            </div>
 
             <p style={{ margin: '1.5rem 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
               {t('auth.login.noAccount')}{' '}

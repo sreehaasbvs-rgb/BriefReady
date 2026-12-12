@@ -63,6 +63,8 @@ export function MagneticButton({
   onClick,
   type = 'button',
   disabled = false,
+  ref,
+  ...rest
 }) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
@@ -83,6 +85,7 @@ export function MagneticButton({
 
   return (
     <motion.button
+      ref={ref}
       type={type}
       disabled={disabled}
       onClick={onClick}
@@ -93,6 +96,7 @@ export function MagneticButton({
       transition={{ type: 'spring', stiffness: 320, damping: 22 }}
       className={className}
       style={style}
+      {...rest}
     >
       {children}
     </motion.button>

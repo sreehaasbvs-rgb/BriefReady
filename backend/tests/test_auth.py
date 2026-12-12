@@ -172,3 +172,24 @@ def test_live_demo_account_login(auth_client: TestClient) -> None:
     )
     assert me_resp.status_code == 200
     assert me_resp.json()["email"] == "demo@briefready.ai"
+
+
+def test_startup_demo_user_seed_is_idempotent(tmp_path: Path) -> None:
+    from sqlalchemy import select
+    from app.main import ensure_demo_user
+    from app.models.project import User
+
+    db_file = tmp_path / "test_seed_demo.db"
+    test_engine = create_db_engine(f"sqlite:///{db_file}")
+    init_db(target_engine=test_engine)
+    session_factory = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+
+    ensure_demo_user(session_factory=session_factory)
+    ensure_demo_user(session_factory=session_factory)
+
+    with session_factory() as db:
+        users = db.scalars(select(User).where(User.email == "demo@briefready.ai")).all()
+        assert len(users) == 1
+        assert users[0].full_name == "Demo User"
+
+    test_engine.dispose()
