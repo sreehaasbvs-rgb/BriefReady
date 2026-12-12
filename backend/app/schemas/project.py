@@ -68,6 +68,7 @@ class ClarificationQuestionResponse(BaseModel):
     reason: str
     field_type: str = "Short text"
     options: list[str] | None = None
+    priority: Literal["High", "Medium", "Low"] = "Medium"
     status: str
     created_at: datetime
 
@@ -117,6 +118,12 @@ def _validate_non_blank_question(value: str) -> str:
     return cleaned
 
 
+def _normalize_priority_input(value: str | None) -> str | None:
+    if isinstance(value, str):
+        return value.strip().capitalize()
+    return value
+
+
 class QuestionCreateRequest(BaseModel):
     """Request schema for adding a custom clarification question."""
 
@@ -125,11 +132,17 @@ class QuestionCreateRequest(BaseModel):
     related_requirement_id: int | None = None
     field_type: Literal["Short text", "Long text", "Single choice", "Multiple choice", "Yes/No"] | None = None
     options: list[str] | None = None
+    priority: Literal["High", "Medium", "Low"] = "Medium"
 
     @field_validator("question_text")
     @classmethod
     def question_text_must_not_be_blank(cls, value: str) -> str:
         return _validate_non_blank_question(value)
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def normalize_priority(cls, value: str) -> str:
+        return _normalize_priority_input(value) or "Medium"
 
 
 class QuestionUpdateRequest(BaseModel):
@@ -138,11 +151,28 @@ class QuestionUpdateRequest(BaseModel):
     question_text: str = Field(..., min_length=1, max_length=2000)
     field_type: Literal["Short text", "Long text", "Single choice", "Multiple choice", "Yes/No"] | None = None
     options: list[str] | None = None
+    priority: Literal["High", "Medium", "Low"] | None = None
 
     @field_validator("question_text")
     @classmethod
     def question_text_must_not_be_blank(cls, value: str) -> str:
         return _validate_non_blank_question(value)
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def normalize_priority(cls, value: str | None) -> str | None:
+        return _normalize_priority_input(value)
+
+
+class QuestionPriorityUpdateRequest(BaseModel):
+    """Request schema for updating a question's priority."""
+
+    priority: Literal["High", "Medium", "Low"]
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def normalize_priority(cls, value: str) -> str:
+        return _normalize_priority_input(value) or value
 
 
 class QuestionStatusUpdateRequest(BaseModel):
@@ -175,6 +205,7 @@ class FormQuestionResponse(BaseModel):
     question_text: str
     field_type: str
     options: list[str] | None = None
+    priority: str = "Medium"
     display_order: int
 
 
@@ -216,6 +247,7 @@ class PublicFormQuestionResponse(BaseModel):
     question_text: str
     field_type: str
     options: list[str] | None = None
+    priority: str = "Medium"
     display_order: int
 
 

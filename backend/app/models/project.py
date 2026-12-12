@@ -158,6 +158,7 @@ class ClarificationQuestion(Base):
         String(50), nullable=False, default="Short text"
     )
     options_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    priority: Mapped[str] = mapped_column(String(20), nullable=False, default="Medium")
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now
@@ -234,6 +235,7 @@ class FormQuestion(Base):
     question_text: Mapped[str] = mapped_column(Text, nullable=False)
     field_type: Mapped[str] = mapped_column(String(50), nullable=False)
     options_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    priority: Mapped[str] = mapped_column(String(20), nullable=False, default="Medium")
     display_order: Mapped[int] = mapped_column(Integer, nullable=False)
 
     form: Mapped["ClarificationForm"] = relationship(back_populates="form_questions")

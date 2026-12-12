@@ -5,6 +5,7 @@ from app.core.security import get_current_user, verify_project_ownership
 
 from app.database.session import get_db
 from app.forms.form_generator import generate_clarification_form, get_project_form
+from app.generation.question_generator import PRIORITY_RANK
 from app.forms.link_service import (
     deactivate_shareable_link,
     generate_shareable_link,
@@ -26,6 +27,10 @@ router = APIRouter(tags=["forms"], dependencies=[Depends(get_current_user)])
 
 
 def _to_form_response(form: ClarificationForm) -> ClarificationFormResponse:
+    ordered_questions = sorted(
+        form.form_questions,
+        key=lambda q: (PRIORITY_RANK.get(getattr(q, "priority", "Medium"), 1), q.display_order, q.id),
+    )
     return ClarificationFormResponse(
         form_id=form.id,
         project_id=form.project_id,
@@ -35,7 +40,16 @@ def _to_form_response(form: ClarificationForm) -> ClarificationFormResponse:
         status=form.status,
         created_at=form.created_at,
         questions=[
-            FormQuestionResponse.model_validate(q) for q in form.form_questions
+            FormQuestionResponse(
+                id=q.id,
+                clarification_question_id=q.clarification_question_id,
+                question_text=q.question_text,
+                field_type=q.field_type,
+                options=q.options,
+                priority=getattr(q, "priority", "Medium"),
+                display_order=idx,
+            )
+            for idx, q in enumerate(ordered_questions, start=1)
         ],
     )
 

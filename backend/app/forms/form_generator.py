@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from app.database.repository import get_project_by_id, get_project_questions
+from app.generation.question_generator import PRIORITY_RANK
 from app.models.project import ClarificationForm, FormQuestion
 
 ALLOWED_FIELD_TYPES: tuple[str, ...] = (
@@ -89,6 +90,10 @@ def generate_clarification_form(
             f"Project {project_id} has no approved clarification questions."
         )
 
+    approved_questions.sort(
+        key=lambda q: (PRIORITY_RANK.get(q.priority, 1), q.id)
+    )
+
     form_title = (title or "").strip() or DEFAULT_FORM_TITLE
     form_intro = (introduction or "").strip() or DEFAULT_FORM_INTRO
 
@@ -118,6 +123,7 @@ def generate_clarification_form(
                 question_text=question.question_text,
                 field_type=field_type,
                 options_json=question.options_json,
+                priority=question.priority,
                 display_order=index,
             )
             db.add(form_question)

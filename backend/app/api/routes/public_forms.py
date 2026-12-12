@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.forms.link_service import get_public_form_by_token
 from app.forms.response_service import submit_public_form_responses
+from app.generation.question_generator import PRIORITY_RANK
 from app.schemas.project import (
     PublicClarificationFormResponse,
     PublicFormQuestionResponse,
@@ -36,6 +37,10 @@ def access_public_form(
             detail=str(exc),
         ) from exc
 
+    ordered_questions = sorted(
+        form.form_questions,
+        key=lambda q: (PRIORITY_RANK.get(getattr(q, "priority", "Medium"), 1), q.display_order, q.id),
+    )
     return PublicClarificationFormResponse(
         title=form.title,
         introduction=form.introduction,
@@ -45,9 +50,10 @@ def access_public_form(
                 question_text=q.question_text,
                 field_type=q.field_type,
                 options=q.options,
-                display_order=q.display_order,
+                priority=getattr(q, "priority", "Medium"),
+                display_order=idx,
             )
-            for q in form.form_questions
+            for idx, q in enumerate(ordered_questions, start=1)
         ],
     )
 

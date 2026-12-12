@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   Check,
+  CheckCheck,
   Edit3,
   Plus,
   Trash2,
@@ -24,6 +25,19 @@ const FIELD_TYPES = [
   'Yes/No',
 ];
 
+const PRIORITIES = ['High', 'Medium', 'Low'];
+const PRIORITY_RANK = { High: 0, Medium: 1, Low: 2 };
+
+const sortByPriority = (items) =>
+  [...items].sort(
+    (a, b) =>
+      (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1) ||
+      a.id - b.id
+  );
+
+const priorityBadgeClass = (priority) =>
+  priority === 'High' ? 'badge badge-coral' : 'badge badge-neutral';
+
 export default function QuestionEditorPage() {
   const { projectId } = useParams();
   const [questions, setQuestions] = useState([]);
@@ -34,10 +48,12 @@ export default function QuestionEditorPage() {
   const [editingText, setEditingText] = useState('');
   const [editingType, setEditingType] = useState('Short text');
   const [editingOptionsText, setEditingOptionsText] = useState('');
+  const [editingPriority, setEditingPriority] = useState('Medium');
 
   const [newQuestionText, setNewQuestionText] = useState('');
   const [newQuestionReason, setNewQuestionReason] = useState('');
   const [newQuestionType, setNewQuestionType] = useState('Short text');
+  const [newQuestionPriority, setNewQuestionPriority] = useState('Medium');
   const [newOptionsText, setNewOptionsText] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [savedNotice, setSavedNotice] = useState('');
@@ -52,7 +68,7 @@ export default function QuestionEditorPage() {
     setError('');
     try {
       const res = await api.getQuestions(projectId);
-      setQuestions(res || []);
+      setQuestions(sortByPriority(res || []));
     } catch (err) {
       setError(err.message || 'Failed to load clarification questions.');
     } finally {
@@ -84,6 +100,37 @@ export default function QuestionEditorPage() {
     }
   };
 
+  const handleApproveAll = async () => {
+    if (questions.length === 0 || approvedCount === questions.length) return;
+    setBusyId('all');
+    setError('');
+    try {
+      const updated = await api.updateAllQuestionStatuses(projectId, 'Approved');
+      setQuestions(sortByPriority(updated || []));
+      flashSaved('All questions approved');
+    } catch (err) {
+      setError(err.message || 'Failed to approve all questions.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handlePriorityChange = async (questionId, priority) => {
+    setBusyId(questionId);
+    setError('');
+    try {
+      const updated = await api.updateQuestionPriority(projectId, questionId, priority);
+      setQuestions((prev) =>
+        sortByPriority(prev.map((q) => (q.id === questionId ? updated : q)))
+      );
+      flashSaved(`Priority set to ${priority}`);
+    } catch (err) {
+      setError(err.message || 'Failed to update question priority.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleSaveEdit = async (questionId) => {
     const trimmed = editingText.trim();
     if (!trimmed) {
@@ -104,8 +151,11 @@ export default function QuestionEditorPage() {
         question_text: trimmed,
         field_type: editingType,
         options: parsedOptions,
+        priority: editingPriority,
       });
-      setQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)));
+      setQuestions((prev) =>
+        sortByPriority(prev.map((q) => (q.id === questionId ? updated : q)))
+      );
       setEditingId(null);
       flashSaved('Question saved');
     } catch (err) {
@@ -150,10 +200,12 @@ export default function QuestionEditorPage() {
         reason: newQuestionReason.trim() || 'Added by freelancer',
         field_type: newQuestionType,
         options: parsedOptions,
+        priority: newQuestionPriority,
       });
-      setQuestions((prev) => [...prev, created]);
+      setQuestions((prev) => sortByPriority([...prev, created]));
       setNewQuestionText('');
       setNewQuestionReason('');
+      setNewQuestionPriority('Medium');
       setNewOptionsText('');
       flashSaved('Question added');
     } catch (err) {
@@ -193,6 +245,16 @@ export default function QuestionEditorPage() {
               )}
             </AnimatePresence>
             <span className="badge badge-teal">{approvedCount} Approved</span>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={loading || busyId !== null || questions.length === 0 || approvedCount === questions.length}
+              onClick={handleApproveAll}
+              style={{ padding: '0.58rem 1rem', fontSize: '0.84rem', borderColor: 'var(--accent-teal-border)' }}
+            >
+              <CheckCheck size={15} color="var(--accent-teal)" />
+              {busyId === 'all' ? 'Approving...' : 'Approve All'}
+            </button>
             <Link to={`/projects/${projectId}/form`} className="btn-primary">
               Build Client Form
               <ArrowRight size={15} />
@@ -231,6 +293,17 @@ export default function QuestionEditorPage() {
                   <option key={t} value={t}>{t}</option>
                 ))}
               </select>
+              <select
+                aria-label="New question priority"
+                value={newQuestionPriority}
+                onChange={(e) => setNewQuestionPriority(e.target.value)}
+                className="input-field"
+                style={{ width: '145px' }}
+              >
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p}>{p} priority</option>
+                ))}
+              </select>
               <input
                 type="text"
                 className="input-field"
@@ -266,7 +339,7 @@ export default function QuestionEditorPage() {
             <AnimatePresence>
               {questions.map((q) => {
                 const isEditing = editingId === q.id;
-                const isBusy = busyId === q.id;
+                const isBusy = busyId === q.id || busyId === 'all';
                 return (
                   <motion.div
                     key={q.id}
@@ -279,13 +352,30 @@ export default function QuestionEditorPage() {
                     style={{ padding: '1.25rem' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                           Q#{q.id}
                         </span>
                         <span className="badge badge-neutral">{q.field_type || 'Short text'}</span>
+                        <span className={priorityBadgeClass(q.priority || 'Medium')}>
+                          {q.priority || 'Medium'} Priority
+                        </span>
                       </div>
-                      <StatusBadge status={q.status} />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <select
+                          aria-label={`Priority for question ${q.id}`}
+                          value={q.priority || 'Medium'}
+                          disabled={isBusy}
+                          onChange={(e) => handlePriorityChange(q.id, e.target.value)}
+                          className="input-field"
+                          style={{ width: 'auto', padding: '0.24rem 0.55rem', fontSize: '0.76rem' }}
+                        >
+                          {PRIORITIES.map((p) => (
+                            <option key={p} value={p}>{p}</option>
+                          ))}
+                        </select>
+                        <StatusBadge status={q.status} />
+                      </div>
                     </div>
 
                     {isEditing ? (
@@ -305,6 +395,16 @@ export default function QuestionEditorPage() {
                           >
                             {FIELD_TYPES.map((t) => (
                               <option key={t} value={t}>{t}</option>
+                            ))}
+                          </select>
+                          <select
+                            value={editingPriority}
+                            onChange={(e) => setEditingPriority(e.target.value)}
+                            className="input-field"
+                            style={{ width: '145px' }}
+                          >
+                            {PRIORITIES.map((p) => (
+                              <option key={p} value={p}>{p} priority</option>
                             ))}
                           </select>
                           {(editingType === 'Single choice' || editingType === 'Multiple choice') && (
@@ -390,6 +490,7 @@ export default function QuestionEditorPage() {
                           setEditingId(q.id);
                           setEditingText(q.question_text);
                           setEditingType(q.field_type || 'Short text');
+                          setEditingPriority(q.priority || 'Medium');
                           setEditingOptionsText((q.options || []).join(', '));
                         }}
                         style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem' }}

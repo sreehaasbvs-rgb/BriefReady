@@ -164,3 +164,46 @@ def test_duplicate_active_form_prevented(client_and_session) -> None:
     second = client.post(f"/api/v1/projects/{ids['project_id']}/form")
     assert second.status_code == 400
     assert "already exists" in second.json()["detail"].lower()
+
+
+def test_high_priority_questions_ordered_first_in_form_and_public_link(client_and_session) -> None:
+    client, session_factory = client_and_session
+    with session_factory() as db:
+        project = create_project(db, "Build an online marketplace.", user_id=1)
+        q_low = add_custom_question(
+            db, project.id, "Do you already have a domain name?", priority="Low"
+        )
+        q_medium = add_custom_question(
+            db, project.id, "What color palette do you prefer?", priority="Medium"
+        )
+        q_high = add_custom_question(
+            db, project.id, "Which payment gateway should be integrated?", priority="High"
+        )
+        update_question_status(db, project.id, q_low.id, "Approved")
+        update_question_status(db, project.id, q_medium.id, "Approved")
+        update_question_status(db, project.id, q_high.id, "Approved")
+        project_id = project.id
+        q_low_id = q_low.id
+        q_medium_id = q_medium.id
+        q_high_id = q_high.id
+
+    form_resp = client.post(f"/api/v1/projects/{project_id}/form")
+    assert form_resp.status_code == 201
+    questions = form_resp.json()["questions"]
+    assert [q["clarification_question_id"] for q in questions] == [
+        q_high_id,
+        q_medium_id,
+        q_low_id,
+    ]
+    assert [q["priority"] for q in questions] == ["High", "Medium", "Low"]
+    assert [q["display_order"] for q in questions] == [1, 2, 3]
+
+    link_resp = client.post(f"/api/v1/projects/{project_id}/form/link")
+    assert link_resp.status_code == 200
+    token = link_resp.json()["public_token"]
+
+    public_resp = client.get(f"/api/v1/public/forms/{token}")
+    assert public_resp.status_code == 200
+    public_questions = public_resp.json()["questions"]
+    assert [q["priority"] for q in public_questions] == ["High", "Medium", "Low"]
+    assert [q["display_order"] for q in public_questions] == [1, 2, 3]

@@ -214,3 +214,73 @@ def test_validation_and_cross_project_isolation(client_and_session) -> None:
 
     cross_delete = client.delete(f"/api/v1/projects/{project_b_id}/questions/{q_a_id}")
     assert cross_delete.status_code == 404
+
+
+def test_approve_all_questions(client_and_session) -> None:
+    client, session_factory = client_and_session
+    with session_factory() as db:
+        project_id = _seed_project_with_questions(
+            db, "Build an e-commerce store. Make it modern and fast."
+        )
+
+    initial = client.get(f"/api/v1/projects/{project_id}/questions").json()
+    assert len(initial) >= 2
+    assert all(q["status"] == "Pending" for q in initial)
+
+    bulk_resp = client.patch(
+        f"/api/v1/projects/{project_id}/questions/status",
+        json={"status": "Approved"},
+    )
+    assert bulk_resp.status_code == 200
+    updated = bulk_resp.json()
+    assert len(updated) == len(initial)
+    assert all(q["status"] == "Approved" for q in updated)
+
+    approved_resp = client.get(f"/api/v1/projects/{project_id}/questions/approved")
+    assert approved_resp.status_code == 200
+    assert len(approved_resp.json()) == len(initial)
+
+    bad_bulk = client.patch(
+        f"/api/v1/projects/{project_id}/questions/status",
+        json={"status": "Archived"},
+    )
+    assert bad_bulk.status_code == 422
+
+
+def test_question_priority_update_sorts_approved_high_first(client_and_session) -> None:
+    client, session_factory = client_and_session
+    with session_factory() as db:
+        project = create_project(db, "Build a client portal.", user_id=1)
+        project_id = project.id
+
+    q1 = client.post(
+        f"/api/v1/projects/{project_id}/questions",
+        json={"question_text": "Do you have a domain name?", "priority": "Low"},
+    ).json()
+    q2 = client.post(
+        f"/api/v1/projects/{project_id}/questions",
+        json={"question_text": "What brand colors do you prefer?", "priority": "Medium"},
+    ).json()
+    q3 = client.post(
+        f"/api/v1/projects/{project_id}/questions",
+        json={"question_text": "Who needs login access?", "priority": "High"},
+    ).json()
+
+    bulk_approve = client.patch(
+        f"/api/v1/projects/{project_id}/questions/status",
+        json={"status": "Approved"},
+    )
+    assert bulk_approve.status_code == 200
+
+    approved = client.get(f"/api/v1/projects/{project_id}/questions/approved").json()
+    assert [q["id"] for q in approved] == [q3["id"], q2["id"], q1["id"]]
+
+    promoted = client.patch(
+        f"/api/v1/projects/{project_id}/questions/{q1['id']}/priority",
+        json={"priority": "High"},
+    )
+    assert promoted.status_code == 200
+    assert promoted.json()["priority"] == "High"
+
+    relisted = client.get(f"/api/v1/projects/{project_id}/questions/approved").json()
+    assert [q["id"] for q in relisted] == [q1["id"], q3["id"], q2["id"]]

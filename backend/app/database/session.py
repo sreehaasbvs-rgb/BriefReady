@@ -6,11 +6,17 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 DEFAULT_DATABASE_URL = "sqlite:///./briefready.db"
+VERCEL_SQLITE_URL = "sqlite:////tmp/briefready.db"
 
 
 def get_database_url() -> str:
-    """Return the configured database URL or the default local SQLite path."""
-    return os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
+    """Return the configured database URL or a writable local/Vercel SQLite path."""
+    configured = os.getenv("DATABASE_URL")
+    if configured:
+        return configured
+    if os.getenv("VERCEL"):
+        return VERCEL_SQLITE_URL
+    return DEFAULT_DATABASE_URL
 
 
 def create_db_engine(database_url: str | None = None) -> Engine:
@@ -58,8 +64,15 @@ def _ensure_sqlite_columns(target_engine: Engine) -> None:
         "clarification_questions": [
             ("field_type", "VARCHAR(50) NOT NULL DEFAULT 'Short text'"),
             ("options_json", "TEXT"),
+            ("priority", "VARCHAR(20) NOT NULL DEFAULT 'Medium'"),
+        ],
+        "form_questions": [
+            ("priority", "VARCHAR(20) NOT NULL DEFAULT 'Medium'"),
         ],
     }
+
+    added_question_priority = False
+    added_form_question_priority = False
 
     with target_engine.begin() as conn:
         for table_name, columns in migrations.items():
@@ -73,6 +86,49 @@ def _ensure_sqlite_columns(target_engine: Engine) -> None:
                 if col_name not in existing:
                     conn.execute(
                         text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def}")
+                    )
+                    if table_name == "clarification_questions" and col_name == "priority":
+                        added_question_priority = True
+                    elif table_name == "form_questions" and col_name == "priority":
+                        added_form_question_priority = True
+
+        if added_question_priority:
+            from app.generation.question_generator import infer_question_priority
+
+            rows = conn.execute(
+                text("SELECT id, question_text, reason FROM clarification_questions")
+            ).fetchall()
+            for q_id, q_text, q_reason in rows:
+                inferred = infer_question_priority(q_text or "", q_reason or "")
+                conn.execute(
+                    text("UPDATE clarification_questions SET priority = :priority WHERE id = :id"),
+                    {"priority": inferred, "id": q_id},
+                )
+
+        if added_form_question_priority:
+            from app.generation.question_generator import PRIORITY_RANK
+
+            conn.execute(
+                text(
+                    "UPDATE form_questions "
+                    "SET priority = COALESCE(("
+                    "  SELECT cq.priority FROM clarification_questions cq "
+                    "  WHERE cq.id = form_questions.clarification_question_id"
+                    "), 'Medium')"
+                )
+            )
+            form_rows = conn.execute(
+                text("SELECT id, form_id, priority, display_order FROM form_questions")
+            ).fetchall()
+            by_form: dict[int, list[tuple[int, str, int]]] = {}
+            for fq_id, form_id, priority, disp_order in form_rows:
+                by_form.setdefault(form_id, []).append((fq_id, priority or "Medium", disp_order))
+            for items in by_form.values():
+                items.sort(key=lambda r: (PRIORITY_RANK.get(r[1], 1), r[2], r[0]))
+                for new_order, (fq_id, _, _) in enumerate(items, start=1):
+                    conn.execute(
+                        text("UPDATE form_questions SET display_order = :order WHERE id = :id"),
+                        {"order": new_order, "id": fq_id},
                     )
 
 

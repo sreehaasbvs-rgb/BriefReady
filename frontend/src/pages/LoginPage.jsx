@@ -22,13 +22,12 @@ export default function LoginPage() {
   const destination =
     rawFrom && rawFrom !== '/login' && rawFrom !== '/signup' ? rawFrom : '/projects';
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const authenticate = async (loginEmail, loginPassword) => {
     if (submitting) return;
 
     setError('');
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) {
+    const trimmedEmail = loginEmail.trim();
+    if (!trimmedEmail || !loginPassword) {
       setError('Please enter both your email address and password.');
       return;
     }
@@ -39,13 +38,22 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login({ email: trimmedEmail, password, remember_me: rememberMe });
+      await login({ email: trimmedEmail, password: loginPassword, remember_me: rememberMe });
       navigate(destination, { replace: true });
     } catch (err) {
       setError(err?.message || 'Invalid email or password.');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await authenticate(email, password);
+  };
+
+  const handleDemoLogin = async () => {
+    await authenticate('demo@briefready.ai', 'Demo@1234');
   };
 
   return (
@@ -136,6 +144,17 @@ export default function LoginPage() {
                 {submitting ? 'Logging in...' : 'Log in'}
                 {!submitting && <ArrowRight size={15} />}
               </MagneticButton>
+
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={submitting}
+                onClick={handleDemoLogin}
+                style={{ width: '100%' }}
+              >
+                {submitting ? <Loader2 size={16} /> : null}
+                Continue with Live Demo Account
+              </button>
             </form>
 
             <p style={{ margin: '1.5rem 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>

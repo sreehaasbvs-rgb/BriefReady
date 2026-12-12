@@ -183,10 +183,10 @@ export const api = {
   getApprovedQuestions: (projectId) =>
     request(`/api/v1/projects/${projectId}/questions/approved`),
 
-  addCustomQuestion: (projectId, { question_text, reason = 'Added by freelancer', related_requirement_id = null, field_type = 'Short text', options = null }) =>
+  addCustomQuestion: (projectId, { question_text, reason = 'Added by freelancer', related_requirement_id = null, field_type = 'Short text', options = null, priority = 'Medium' }) =>
     request(`/api/v1/projects/${projectId}/questions`, {
       method: 'POST',
-      body: JSON.stringify({ question_text, reason, related_requirement_id, field_type, options }),
+      body: JSON.stringify({ question_text, reason, related_requirement_id, field_type, options, priority }),
     }),
 
   editQuestion: (projectId, questionId, payload) =>
@@ -197,6 +197,18 @@ export const api = {
 
   updateQuestionStatus: (projectId, questionId, status) =>
     request(`/api/v1/projects/${projectId}/questions/${questionId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  updateQuestionPriority: (projectId, questionId, priority) =>
+    request(`/api/v1/projects/${projectId}/questions/${questionId}/priority`, {
+      method: 'PATCH',
+      body: JSON.stringify({ priority }),
+    }),
+
+  updateAllQuestionStatuses: (projectId, status) =>
+    request(`/api/v1/projects/${projectId}/questions/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
