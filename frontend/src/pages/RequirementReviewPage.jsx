@@ -6,10 +6,12 @@ import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { ExpandableSection, PageTransition } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function RequirementReviewPage() {
   const { projectId } = useParams();
+  const { t } = useLanguage();
   const [requirements, setRequirements] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -49,16 +51,16 @@ export default function RequirementReviewPage() {
       <PageTransition>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
           <div>
-            <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
-              REQUIREMENT VERIFICATION
+            <span className="eyebrow-label">
+              {t('requirements.eyebrow')}
             </span>
-            <h1 className="font-display" style={{ fontSize: 'clamp(1.75rem, 3vw, 2.25rem)', margin: '0.25rem 0 0' }}>
-              Extracted Requirements
+            <h1 className="font-display" style={{ fontSize: 'var(--text-h1)', margin: '0.25rem 0 0' }}>
+              {t('requirements.title')}
             </h1>
           </div>
 
           <Link to={`/projects/${projectId}/questions`} className="btn-primary">
-            Review Questions
+            {t('requirements.reviewQuestions')}
             <ArrowRight size={15} />
           </Link>
         </div>
@@ -90,7 +92,11 @@ export default function RequirementReviewPage() {
               className={categoryFilter === cat ? 'btn-primary' : 'btn-secondary'}
               style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem' }}
             >
-              {cat}
+              {cat === 'All'
+                ? t('requirements.allCategories')
+                : t(`category.${cat}`) === `category.${cat}`
+                  ? cat
+                  : t(`category.${cat}`)}
             </button>
           ))}
 
@@ -107,10 +113,10 @@ export default function RequirementReviewPage() {
               fontSize: '0.8rem',
             }}
           >
-            <option value="All">All Statuses</option>
-            <option value="Supported">Supported</option>
-            <option value="Needs Review">Needs Review</option>
-            <option value="Unsupported">Unsupported</option>
+            <option value="All">{t('requirements.allStatuses')}</option>
+            <option value="Supported">{t('status.Supported')}</option>
+            <option value="Needs Review">{t('status.Needs Review')}</option>
+            <option value="Unsupported">{t('status.Unsupported')}</option>
           </select>
         </div>
 
@@ -118,7 +124,7 @@ export default function RequirementReviewPage() {
           <SkeletonBlock lines={4} />
         ) : filtered.length === 0 ? (
           <div className="surface-panel" style={{ padding: '1.5rem', color: 'var(--text-secondary)' }}>
-            No requirements match the selected filters.
+            {t('requirements.empty')}
           </div>
         ) : (
           <div className="surface-panel" style={{ overflow: 'hidden' }}>
@@ -143,7 +149,9 @@ export default function RequirementReviewPage() {
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span className="badge badge-neutral">{req.category}</span>
+                      <span className="badge badge-neutral">
+                        {t(`category.${req.category}`) === `category.${req.category}` ? req.category : t(`category.${req.category}`)}
+                      </span>
                       <StatusBadge status={req.validation_status} />
                       <button
                         type="button"
@@ -152,7 +160,7 @@ export default function RequirementReviewPage() {
                         style={{ padding: '0.26rem 0.55rem', fontSize: '0.74rem' }}
                       >
                         {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                        Evidence
+                        {t('requirements.evidence')}
                       </button>
                     </div>
                   </div>
@@ -170,7 +178,7 @@ export default function RequirementReviewPage() {
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--text-muted)', fontSize: '0.72rem', marginBottom: '0.25rem' }}>
                         <Quote size={12} />
-                        <span className="font-mono">SOURCE EVIDENCE</span>
+                        <span className="font-mono">{t('requirements.evidence')}</span>
                       </div>
                       <div>“{req.supporting_evidence}”</div>
                       <div style={{ marginTop: '0.35rem', color: 'var(--text-muted)', fontSize: '0.78rem' }}>

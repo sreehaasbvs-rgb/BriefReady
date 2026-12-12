@@ -1,6 +1,8 @@
 import re
 from typing import Any
 
+from app.nlp.multilingual import normalize_regional_sentence, split_chat_messages
+
 
 def _normalize_whitespace(text: str) -> str:
     """Normalize line endings, collapse repeated spaces, and trim blank lines."""
@@ -45,8 +47,27 @@ def preprocess_description(description: str) -> dict[str, Any]:
     cleaned = _normalize_punctuation(cleaned)
     sentences = _split_sentences(cleaned)
 
+    chat_records = split_chat_messages(cleaned)
+    sentence_records: list[dict[str, Any]] = []
+    detected_languages: list[str] = []
+    seen_langs: set[str] = set()
+
+    for rec in chat_records:
+        orig_sent = rec["original_sentence"] or ""
+        if not orig_sent:
+            continue
+        norm = normalize_regional_sentence(orig_sent)
+        norm["speaker"] = rec.get("speaker")
+        sentence_records.append(norm)
+        lang = norm["language"]
+        if lang not in seen_langs:
+            seen_langs.add(lang)
+            detected_languages.append(lang)
+
     return {
         "original_text": description,
         "cleaned_text": cleaned,
         "sentences": sentences,
+        "sentence_records": sentence_records,
+        "detected_languages": detected_languages,
     }

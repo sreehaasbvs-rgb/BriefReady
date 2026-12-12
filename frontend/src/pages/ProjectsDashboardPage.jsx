@@ -28,6 +28,7 @@ import {
   editorialEase,
 } from '../components/motion/MotionPrimitives';
 import { HeroAmbientLayer } from '../components/visuals/AmbientBackground';
+import { useLanguage } from '../context/LanguageContext';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 const PROJECT_STAGES = [
@@ -228,6 +229,7 @@ function ProductPreviewComposition({ pointer }) {
 export default function ProjectsDashboardPage() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
+  const { t } = useLanguage();
 
   const [projects, setProjects] = useState([]);
   const [search, setSearch] = useState('');
@@ -364,7 +366,7 @@ export default function ProjectsDashboardPage() {
                   }}
                 >
                   <Sparkles size={12} />
-                  AI REQUIREMENT INTELLIGENCE
+                  {t('projects.heroTag')}
                 </span>
               </StaggerItem>
 
@@ -378,9 +380,9 @@ export default function ProjectsDashboardPage() {
                     color: 'var(--text-primary)',
                   }}
                 >
-                  Turn vague ideas into{' '}
-                  <span style={{ color: 'var(--accent-teal)' }}>execution-ready</span>{' '}
-                  projects.
+                  {t('projects.heroHeadingStart')}{' '}
+                  <span style={{ color: 'var(--accent-teal)' }}>{t('projects.heroHeadingAccent')}</span>{' '}
+                  {t('projects.heroHeadingEnd')}
                 </h1>
               </StaggerItem>
 
@@ -394,7 +396,7 @@ export default function ProjectsDashboardPage() {
                     maxWidth: '520px',
                   }}
                 >
-                  BriefReady extracts grounded requirements from raw client notes, highlights missing scope decisions, and turns client answers into structured developer reports.
+                  {t('projects.heroDesc')}
                 </p>
               </StaggerItem>
 
@@ -402,10 +404,10 @@ export default function ProjectsDashboardPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
                   <MagneticButton className="btn-primary" onClick={() => navigate('/workspace')}>
                     <FolderPlus size={16} />
-                    Create New Brief
+                    {t('projects.createNew')}
                   </MagneticButton>
                   <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                    01 Analyze · 02 Clarify · 03 Execute
+                    {t('projects.stepsSummary')}
                   </span>
                 </div>
               </StaggerItem>
@@ -435,7 +437,7 @@ export default function ProjectsDashboardPage() {
                 className="font-display"
                 style={{ fontSize: '1.45rem', margin: 0, color: 'var(--text-primary)' }}
               >
-                My Projects
+                {t('projects.title')}
               </h2>
               {!loading && (
                 <span className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -463,7 +465,7 @@ export default function ProjectsDashboardPage() {
                   className="input-field"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search projects..."
+                  placeholder={t('projects.searchPlaceholder')}
                   style={{
                     paddingLeft: '2.15rem',
                     paddingRight: search ? '2rem' : '0.8rem',
@@ -501,10 +503,10 @@ export default function ProjectsDashboardPage() {
                 className="input-field filter-bar-control"
                 style={{ paddingBlock: '0.48rem', fontSize: '0.84rem' }}
               >
-                <option value="All">All Stages</option>
+                <option value="All">{t('projects.allStages')}</option>
                 {PROJECT_STAGES.map((st) => (
                   <option key={st} value={st}>
-                    {st}
+                    {t(`status.${st}`) === `status.${st}` ? st : t(`status.${st}`)}
                   </option>
                 ))}
               </select>
@@ -520,12 +522,12 @@ export default function ProjectsDashboardPage() {
                 className="input-field filter-bar-control"
                 style={{ paddingBlock: '0.48rem', fontSize: '0.84rem' }}
               >
-                <option value="updated_at:desc">Last Updated (Newest)</option>
-                <option value="updated_at:asc">Last Updated (Oldest)</option>
-                <option value="created_at:desc">Created Date (Newest)</option>
-                <option value="created_at:asc">Created Date (Oldest)</option>
-                <option value="name:asc">Project Name (A–Z)</option>
-                <option value="name:desc">Project Name (Z–A)</option>
+                <option value="updated_at:desc">{t('projects.sortUpdatedDesc')}</option>
+                <option value="updated_at:asc">{t('projects.sortUpdatedAsc')}</option>
+                <option value="created_at:desc">{t('projects.sortCreatedDesc')}</option>
+                <option value="created_at:asc">{t('projects.sortCreatedAsc')}</option>
+                <option value="name:asc">{t('projects.sortNameAsc')}</option>
+                <option value="name:desc">{t('projects.sortNameDesc')}</option>
               </select>
 
               {hasActiveFilters && (
@@ -535,7 +537,7 @@ export default function ProjectsDashboardPage() {
                   onClick={resetFilters}
                   style={{ padding: '0.46rem 0.78rem', fontSize: '0.8rem' }}
                 >
-                  Reset
+                  {t('common.reset')}
                 </button>
               )}
             </div>
@@ -578,12 +580,12 @@ export default function ProjectsDashboardPage() {
                 </div>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--text-primary)' }}>
-                    {hasActiveFilters ? 'No matching projects found' : 'No saved projects yet'}
+                    {hasActiveFilters ? t('projects.noMatches') : t('projects.empty')}
                   </div>
                   <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
                     {hasActiveFilters
-                      ? 'Adjust your search or stage filter to view your saved projects.'
-                      : 'Start a new brief above to create your first BriefReady workspace.'}
+                      ? t('projects.noMatchesDesc')
+                      : t('projects.emptyDesc')}
                   </div>
                 </div>
               </div>
@@ -591,12 +593,12 @@ export default function ProjectsDashboardPage() {
               <div style={{ display: 'flex', gap: '0.55rem' }}>
                 {hasActiveFilters && (
                   <button type="button" className="btn-secondary" onClick={resetFilters}>
-                    Reset Filters
+                    {t('common.resetFilters')}
                   </button>
                 )}
                 <Link to="/workspace" className="btn-primary">
                   <FolderPlus size={15} />
-                  Create New Brief
+                  {t('projects.createNew')}
                 </Link>
               </div>
             </div>
@@ -708,14 +710,14 @@ export default function ProjectsDashboardPage() {
                           >
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
                               <Calendar size={12} />
-                              Created {formatDate(proj.created_at)}
+                              {t('projects.created')} {formatDate(proj.created_at)}
                             </span>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
                               <Clock size={12} />
-                              Updated {formatDate(proj.updated_at)}
+                              {t('projects.updated')} {formatDate(proj.updated_at)}
                             </span>
-                            <span className="font-mono">{proj.requirements_count} reqs</span>
-                            <span className="font-mono">{proj.responses_count} resp</span>
+                            <span className="font-mono">{proj.requirements_count} {t('projects.reqsShort')}</span>
+                            <span className="font-mono">{proj.responses_count} {t('projects.respShort')}</span>
                           </div>
 
                           <div
@@ -731,7 +733,7 @@ export default function ProjectsDashboardPage() {
                                   onClick={() => handleDelete(proj.id)}
                                   style={{ padding: '0.36rem 0.78rem', fontSize: '0.75rem' }}
                                 >
-                                  {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+                                  {isDeleting ? t('projects.deleting') : t('projects.confirmDelete')}
                                 </button>
                                 <button
                                   type="button"
@@ -739,7 +741,7 @@ export default function ProjectsDashboardPage() {
                                   onClick={() => setConfirmDeleteId(null)}
                                   style={{ padding: '0.36rem 0.7rem', fontSize: '0.75rem' }}
                                 >
-                                  Cancel
+                                  {t('common.cancel')}
                                 </button>
                               </>
                             ) : (
@@ -758,7 +760,7 @@ export default function ProjectsDashboardPage() {
                                   className="btn-teal"
                                   style={{ padding: '0.42rem 0.85rem', fontSize: '0.81rem' }}
                                 >
-                                  Reopen
+                                  {t('projects.reopen')}
                                   <ArrowRight size={14} />
                                 </Link>
                               </>
@@ -787,7 +789,7 @@ export default function ProjectsDashboardPage() {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.55rem' }}>
                     <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--accent-teal)', fontWeight: 600 }}>
-                      PREVIEW · #{selectedProject.id}
+                      {t('projects.preview')} · #{selectedProject.id}
                     </span>
                     <StatusBadge status={selectedProject.status} />
                   </div>
@@ -802,9 +804,9 @@ export default function ProjectsDashboardPage() {
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', marginBottom: '1rem' }}>
                     {[
-                      { icon: Layers, label: 'Reqs', val: selectedProject.requirements_count },
-                      { icon: MessageSquare, label: 'Questions', val: selectedProject.questions_count },
-                      { icon: FileText, label: 'Responses', val: selectedProject.responses_count },
+                      { icon: Layers, label: t('projects.reqs'), val: selectedProject.requirements_count },
+                      { icon: MessageSquare, label: t('projects.questions'), val: selectedProject.questions_count },
+                      { icon: FileText, label: t('projects.responses'), val: selectedProject.responses_count },
                     ].map((m) => {
                       const Icon = m.icon;
                       return (
@@ -831,7 +833,7 @@ export default function ProjectsDashboardPage() {
 
                   <div style={{ marginBottom: '1.05rem' }}>
                     <div className="font-mono" style={{ fontSize: '0.69rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
-                      STAGE TRACKER
+                      {t('projects.stageTracker')}
                     </div>
                     <div style={{ display: 'grid', gap: '0.38rem' }}>
                       {PROJECT_STAGES.map((stage, idx) => {
@@ -865,7 +867,7 @@ export default function ProjectsDashboardPage() {
                                 }}
                               />
                             )}
-                            <span>{stage}</span>
+                            <span>{t(`status.${stage}`) === `status.${stage}` ? stage : t(`status.${stage}`)}</span>
                           </div>
                         );
                       })}
@@ -874,16 +876,16 @@ export default function ProjectsDashboardPage() {
 
                   <div style={{ display: 'grid', gap: '0.5rem' }}>
                     <Link to={selectedProject.next_route} className="btn-primary" style={{ width: '100%' }}>
-                      Continue at Current Stage
+                      {t('projects.continueStage')}
                       <ArrowRight size={15} />
                     </Link>
                     <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                       {[
-                        { label: 'Analysis', path: `/projects/${selectedProject.id}/analysis` },
-                        { label: 'Requirements', path: `/projects/${selectedProject.id}/requirements` },
-                        { label: 'Questions', path: `/projects/${selectedProject.id}/questions` },
-                        { label: 'Client Form', path: `/projects/${selectedProject.id}/form` },
-                        { label: 'Report', path: `/projects/${selectedProject.id}/report` },
+                        { label: t('projects.quickAnalysis'), path: `/projects/${selectedProject.id}/analysis` },
+                        { label: t('projects.quickRequirements'), path: `/projects/${selectedProject.id}/requirements` },
+                        { label: t('projects.quickQuestions'), path: `/projects/${selectedProject.id}/questions` },
+                        { label: t('projects.quickForm'), path: `/projects/${selectedProject.id}/form` },
+                        { label: t('projects.quickReport'), path: `/projects/${selectedProject.id}/report` },
                       ].map((link) => (
                         <Link
                           key={link.label}

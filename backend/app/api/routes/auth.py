@@ -49,6 +49,7 @@ def signup(
         full_name=payload.full_name,
         email=payload.email,
         password_hash=hash_password(payload.password),
+        preferred_language=(payload.preferred_language or "en").strip().lower() or "en",
     )
     db.add(user)
     db.commit()
@@ -117,6 +118,11 @@ def login(
             detail="Invalid email or password.",
         )
 
+    if payload.preferred_language and payload.preferred_language.strip():
+        user.preferred_language = payload.preferred_language.strip().lower()
+        db.commit()
+        db.refresh(user)
+
     session = create_user_session(db, user.id, remember_me=payload.remember_me)
     t3 = time.perf_counter()
     logger.info("[auth.login] 4. Token generation completed in %.2fms", (t3 - t2) * 1000)
@@ -159,8 +165,11 @@ def update_me(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> UserResponse:
-    """Update the authenticated freelancer's profile name."""
-    current_user.full_name = payload.full_name
+    """Update the authenticated freelancer's profile name and/or preferred language."""
+    if payload.full_name is not None:
+        current_user.full_name = payload.full_name
+    if payload.preferred_language is not None and payload.preferred_language.strip():
+        current_user.preferred_language = payload.preferred_language.strip().lower()
     db.commit()
     db.refresh(current_user)
     return UserResponse.model_validate(current_user)

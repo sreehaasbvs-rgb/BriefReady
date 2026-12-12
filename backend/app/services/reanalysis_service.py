@@ -12,6 +12,7 @@ from app.extraction.missing_info import detect_missing_information
 from app.forms.response_service import get_project_form_responses
 from app.generation.question_generator import generate_clarification_questions
 from app.models.project import ClarificationQuestion, ReanalysisResult
+from app.nlp.multilingual import normalize_regional_sentence
 from app.schemas.project import PostClarificationReanalysisResponse
 
 _UNCLEAR_ANSWER_PATTERN = re.compile(
@@ -54,7 +55,13 @@ def interpret_answer_in_context(
     """
     q_lower = question_text.strip().lower()
     raw_ans = answer.strip()
-    ans_clean = re.sub(r"^other:\s*", "", raw_ans, flags=re.IGNORECASE).strip()
+    norm_info = normalize_regional_sentence(raw_ans)
+    effective_ans = (
+        norm_info["normalized_sentence"]
+        if norm_info.get("is_translated") and not norm_info.get("is_uncertain")
+        else raw_ans
+    )
+    ans_clean = re.sub(r"^other:\s*", "", effective_ans, flags=re.IGNORECASE).strip()
     ans_lower = ans_clean.lower()
 
     # Handle explicit Yes / No answers in question context

@@ -18,6 +18,7 @@ from app.models.project import (
     Project,
     Requirement,
 )
+from app.nlp.localization import localize_question_text, normalize_lang_code
 from app.nlp.preprocessing import preprocess_description
 from app.schemas.project import (
     ClarificationQuestionResponse,
@@ -32,6 +33,7 @@ def run_initial_analysis(
     description: str,
     user_id: int | None = None,
     project_name: str | None = None,
+    lang: str = "en",
 ) -> ProjectAnalysisPipelineResponse:
     """Execute the full initial NLP analysis pipeline and persist results atomically."""
     if not isinstance(description, str) or not description.strip():
@@ -115,11 +117,13 @@ def run_initial_analysis(
 
         seen_questions: set[str] = set()
         saved_questions: list[ClarificationQuestion] = []
+        target_lang = normalize_lang_code(lang)
         for item in generated_questions.get("questions") or []:
             q_text = str(item.get("question") or "").strip()
             if not q_text or q_text.lower() in seen_questions:
                 continue
             seen_questions.add(q_text.lower())
+            localized_q = localize_question_text(q_text, target_lang)
 
             raw_rel = item.get("related_requirement_id")
             resolved_req_id = (
@@ -130,7 +134,7 @@ def run_initial_analysis(
             q_record = ClarificationQuestion(
                 project_id=project.id,
                 related_requirement_id=resolved_req_id,
-                question_text=q_text,
+                question_text=localized_q,
                 reason=str(item.get("reason") or ""),
                 field_type=str(item.get("field_type") or "Short text"),
                 options_json=options_json,

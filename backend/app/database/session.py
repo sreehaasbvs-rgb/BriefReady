@@ -57,6 +57,9 @@ def _ensure_sqlite_columns(target_engine: Engine) -> None:
         return
 
     migrations: dict[str, list[tuple[str, str]]] = {
+        "users": [
+            ("preferred_language", "VARCHAR(16) NOT NULL DEFAULT 'en'"),
+        ],
         "projects": [
             ("user_id", "INTEGER REFERENCES users(id) ON DELETE SET NULL"),
             ("name", "VARCHAR(200) NOT NULL DEFAULT 'Untitled Project'"),

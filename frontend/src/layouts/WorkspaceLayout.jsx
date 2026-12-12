@@ -7,15 +7,19 @@ import {
   ChevronRight,
   FolderKanban,
   FolderPlus,
+  Globe,
   LogOut,
   Menu,
   Sparkles,
   User as UserIcon,
   X,
 } from 'lucide-react';
+import { api } from '../api/client';
 import { editorialEase } from '../components/motion/MotionPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useProjectSession } from '../hooks/useProjectSession';
+import { SUPPORTED_LANGUAGES } from '../i18n/languages';
 
 const WORKFLOW_STEPS = [
   { key: 'analysis', label: 'Overview' },
@@ -31,8 +35,21 @@ export function WorkspaceLayout({ children }) {
   const { projectId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, setUser, logout } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
   const { activeProjectId } = useProjectSession(projectId);
+
+  const handleLanguageSwitch = async (newCode) => {
+    setLanguage(newCode, { markSelected: true });
+    if (user) {
+      try {
+        const updated = await api.updateMe({ preferred_language: newCode });
+        setUser(updated);
+      } catch {
+        // Local storage preference still persists
+      }
+    }
+  };
   const effectiveId = projectId || activeProjectId;
   const showProjectRail = Boolean(projectId && effectiveId);
 
@@ -124,9 +141,25 @@ export function WorkspaceLayout({ children }) {
 
           {/* Desktop Action Controls */}
           <div className="workspace-desktop-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <Globe size={15} color="rgba(255,255,255,0.75)" />
+              <select
+                aria-label="Select language"
+                value={language}
+                onChange={(e) => handleLanguageSwitch(e.target.value)}
+                className="workspace-topbar-btn"
+                style={{ padding: '0.42rem 0.6rem', fontSize: '0.88rem', background: 'rgba(255,255,255,0.08)' }}
+              >
+                {SUPPORTED_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code} style={{ color: '#30312E', background: '#FFFFFF' }}>
+                    {l.nativeName}
+                  </option>
+                ))}
+              </select>
+            </div>
             <Link to="/projects" className="workspace-topbar-btn">
               <FolderKanban size={16} />
-              My Projects
+              {t('nav.myProjects')}
             </Link>
             <Link
               to="/workspace"
@@ -134,7 +167,7 @@ export function WorkspaceLayout({ children }) {
               style={{ padding: '0.52rem 1.05rem' }}
             >
               <FolderPlus size={16} />
-              New Brief
+              {t('nav.newBrief')}
             </Link>
             {user && (
               <>
@@ -145,11 +178,11 @@ export function WorkspaceLayout({ children }) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  aria-label="Log out"
+                  aria-label={t('nav.logout')}
                   className="workspace-topbar-btn"
                 >
                   <LogOut size={16} />
-                  Log out
+                  {t('nav.logout')}
                 </button>
               </>
             )}
@@ -323,7 +356,7 @@ export function WorkspaceLayout({ children }) {
                     >
                       {isCompleted ? <Check size={14} /> : `${idx + 1}`}
                     </span>
-                    <span style={{ position: 'relative', zIndex: 1 }}>{step.label}</span>
+                    <span style={{ position: 'relative', zIndex: 1 }}>{t(`nav.step.${step.key}`)}</span>
                   </NavLink>
                 );
               })}
@@ -342,7 +375,7 @@ export function WorkspaceLayout({ children }) {
                     className={isActive ? 'btn-primary' : 'btn-secondary'}
                     style={{ padding: '0.45rem 0.9rem', fontSize: '0.95rem', whiteSpace: 'nowrap', borderRadius: '999px' }}
                   >
-                    {step.label}
+                    {t(`nav.step.${step.key}`)}
                   </NavLink>
                 );
               })}

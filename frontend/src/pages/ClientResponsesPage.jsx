@@ -9,10 +9,12 @@ import {
   StaggerContainer,
   StaggerItem,
 } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function ClientResponsesPage() {
   const { projectId } = useParams();
+  const { t } = useLanguage();
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -41,21 +43,21 @@ export default function ClientResponsesPage() {
       <PageTransition>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
-            <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-primary)' }}>
-              CLIENT CLARIFICATIONS
+            <span className="eyebrow-label">
+              {t('responses.eyebrow')}
             </span>
-            <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.55rem)', margin: '0.3rem 0 0' }}>
-              Submitted Client Responses
+            <h1 className="font-display" style={{ fontSize: 'var(--text-h1)', margin: '0.3rem 0 0' }}>
+              {t('responses.title')}
             </h1>
           </div>
 
           <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
             <button type="button" className="btn-secondary" onClick={loadResponses}>
               <RefreshCw size={14} />
-              Refresh
+              {t('common.refresh')}
             </button>
             <Link to={`/projects/${projectId}/reanalysis`} className="btn-primary">
-              Proceed to Reanalysis
+              {t('responses.runReanalysis')}
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -69,13 +71,13 @@ export default function ClientResponsesPage() {
           <div className="surface-elevated" style={{ padding: '2rem', textAlign: 'center' }}>
             <MessageSquare size={28} color="var(--text-muted)" style={{ marginBottom: '0.75rem' }} />
             <h2 style={{ margin: '0 0 0.4rem', fontSize: '1.1rem', fontWeight: 600 }}>
-              No client responses submitted yet
+              {t('responses.emptyTitle')}
             </h2>
             <p style={{ margin: '0 0 1.25rem', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-              Share the public clarification link with your client, then refresh this page once they submit.
+              {t('responses.emptyDesc')}
             </p>
             <Link to={`/projects/${projectId}/form`} className="btn-secondary">
-              Go to Shareable Link
+              {t('responses.goToForm')}
             </Link>
           </div>
         ) : (

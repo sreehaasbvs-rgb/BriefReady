@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Loader2, Send, Sparkles } from 'lucide-react';
+import { CheckCircle2, Globe, Loader2, Send, Sparkles } from 'lucide-react';
 import { api } from '../api/client';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { PageTransition, editorialEase } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
+import { SUPPORTED_LANGUAGES } from '../i18n/languages';
 
 export default function PublicClientFormPage() {
   const { token } = useParams();
+  const { language, setLanguage, t } = useLanguage();
   const [form, setForm] = useState(null);
   const [answers, setAnswers] = useState({});
   const [otherTexts, setOtherTexts] = useState({});
@@ -102,27 +105,46 @@ export default function PublicClientFormPage() {
     <PageTransition>
       <div style={{ minHeight: '100vh', background: 'var(--bg-canvas)', padding: 'clamp(1.25rem, 4vw, 3rem) 0 3.5rem' }}>
         <div className="container-narrow">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '2rem' }}>
-            <span
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--accent-teal)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#FFFFFF',
-              }}
-            >
-              <Sparkles size={14} />
-            </span>
-            <span className="font-display" style={{ fontSize: '1.2rem' }}>
-              BriefReady
-            </span>
-            <span className="badge badge-neutral" style={{ marginLeft: '0.4rem' }}>
-              Client Clarification
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '2rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+              <span
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--accent-teal)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FFFFFF',
+                }}
+              >
+                <Sparkles size={14} />
+              </span>
+              <span className="font-display" style={{ fontSize: '1.2rem' }}>
+                BriefReady
+              </span>
+              <span className="badge badge-neutral" style={{ marginLeft: '0.4rem' }}>
+                Client Clarification
+              </span>
+            </div>
+
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              <Globe size={15} color="var(--text-secondary)" />
+              <select
+                aria-label={t('publicForm.languageLabel')}
+                value={language}
+                onChange={(e) => setLanguage(e.target.value, { markSelected: false })}
+                className="input-field"
+                style={{ width: 'auto', padding: '0.38rem 0.75rem', fontSize: '0.88rem' }}
+              >
+                {SUPPORTED_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.nativeName} ({l.englishName})
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <ErrorBanner message={error} />
@@ -142,11 +164,10 @@ export default function PublicClientFormPage() {
             >
               <CheckCircle2 size={42} color="var(--accent-teal)" style={{ marginBottom: '1rem' }} />
               <h1 className="font-display" style={{ fontSize: '2rem', margin: '0 0 0.6rem' }}>
-                Thank you! Responses recorded.
+                {t('publicForm.submittedHeading')}
               </h1>
               <p style={{ margin: '0 auto', maxWidth: '460px', color: 'var(--text-secondary)' }}>
-                {submittedInfo.message} ({submittedInfo.submitted_count} answer(s) saved).
-                Your freelancer can now finalize your project execution plan.
+                {submittedInfo.message} ({submittedInfo.submitted_count} {t('publicForm.submittedSub')})
               </p>
             </motion.div>
           ) : form ? (
@@ -161,7 +182,7 @@ export default function PublicClientFormPage() {
 
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
-                    <span>Completion Progress</span>
+                    <span>{t('publicForm.progress')}</span>
                     <span className="font-mono">{answeredCount} / {questions.length} ({progressPct}%)</span>
                   </div>
                   <div style={{ height: '6px', borderRadius: 'var(--radius-sm)', background: 'var(--border-subtle)', overflow: 'hidden' }}>
@@ -194,13 +215,15 @@ export default function PublicClientFormPage() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                           <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
-                            QUESTION {q.display_order}
+                            {t('publicForm.questionPrefix')} {q.display_order}
                           </span>
                           {q.priority === 'High' && (
-                            <span className="badge badge-coral">High Priority</span>
+                            <span className="badge badge-coral">{t('priority.HighPriority')}</span>
                           )}
                         </div>
-                        <span className="badge badge-neutral">{q.field_type}</span>
+                        <span className="badge badge-neutral">
+                          {t(`fieldType.${q.field_type}`) === `fieldType.${q.field_type}` ? q.field_type : t(`fieldType.${q.field_type}`)}
+                        </span>
                       </div>
 
                       <label
@@ -213,8 +236,8 @@ export default function PublicClientFormPage() {
                       {q.field_type === 'Yes/No' ? (
                         <div style={{ display: 'flex', gap: '0.7rem' }}>
                           {[
-                            { label: 'Yes', value: true },
-                            { label: 'No', value: false },
+                            { label: t('common.yes'), value: true },
+                            { label: t('common.no'), value: false },
                           ].map((opt) => {
                             const selected = currentVal === opt.value;
                             return (
@@ -282,7 +305,7 @@ export default function PublicClientFormPage() {
                           className="input-field"
                           value={typeof currentVal === 'string' ? currentVal : ''}
                           onChange={(e) => setAnswer(q.question_id, e.target.value)}
-                          placeholder="Share your details here..."
+                          placeholder={t('publicForm.longPlaceholder')}
                         />
                       ) : (
                         <input
@@ -291,7 +314,7 @@ export default function PublicClientFormPage() {
                           className="input-field"
                           value={typeof currentVal === 'string' ? currentVal : ''}
                           onChange={(e) => setAnswer(q.question_id, e.target.value)}
-                          placeholder="Type your answer..."
+                          placeholder={t('publicForm.shortPlaceholder')}
                         />
                       )}
 
@@ -307,7 +330,7 @@ export default function PublicClientFormPage() {
                                 [q.question_id]: e.target.value,
                               }))
                             }
-                            placeholder="Please specify your 'Other' preference..."
+                            placeholder={t('publicForm.otherPlaceholder')}
                           />
                         </div>
                       )}
@@ -323,7 +346,7 @@ export default function PublicClientFormPage() {
                               [q.question_id]: e.target.value,
                             }))
                           }
-                          placeholder="Optional additional notes..."
+                          placeholder={t('publicForm.notesPlaceholder')}
                           style={{ fontSize: '0.84rem', padding: '0.5rem 0.8rem', background: 'var(--bg-canvas)' }}
                         />
                       </div>
@@ -334,7 +357,7 @@ export default function PublicClientFormPage() {
 
               <button type="submit" className="btn-primary" disabled={submitting}>
                 {submitting ? <Loader2 size={16} /> : <Send size={15} />}
-                {submitting ? 'Submitting Responses...' : 'Submit Clarification Answers'}
+                {submitting ? t('publicForm.submitting') : t('publicForm.submit')}
               </button>
             </form>
           ) : null}

@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api, getStoredToken, setStoredToken } from '../api/client';
+import { useLanguage } from './LanguageContext';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const { setLanguage } = useLanguage();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(() => Boolean(getStoredToken()));
 
@@ -18,6 +20,9 @@ export function AuthProvider({ children }) {
       const me = await api.getMe();
       if (me && me.id) {
         setUser(me);
+        if (me.preferred_language) {
+          setLanguage(me.preferred_language, { markSelected: false });
+        }
       } else {
         setStoredToken(null);
         setUser(null);
@@ -28,7 +33,7 @@ export function AuthProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setLanguage]);
 
   useEffect(() => {
     refreshUser();
@@ -44,6 +49,9 @@ export function AuthProvider({ children }) {
       expiresAt: res.expires_at || null,
     });
     setUser(res.user);
+    if (res.user.preferred_language) {
+      setLanguage(res.user.preferred_language, { markSelected: false });
+    }
     return res.user;
   };
 
@@ -57,6 +65,9 @@ export function AuthProvider({ children }) {
       expiresAt: res.expires_at || null,
     });
     setUser(res.user);
+    if (res.user.preferred_language) {
+      setLanguage(res.user.preferred_language, { markSelected: false });
+    }
     return res.user;
   };
 

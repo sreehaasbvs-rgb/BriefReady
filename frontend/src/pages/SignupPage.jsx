@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { AuthShowcasePanel } from '../components/auth/AuthShowcasePanel';
+import { AuthLanguageBar } from '../components/auth/LanguageSelectorPopover';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { MagneticButton, PageTransition } from '../components/motion/MotionPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function SignupPage() {
   const navigate = useNavigate();
   const { signup } = useAuth();
+  const { language, t } = useLanguage();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -24,19 +27,19 @@ export default function SignupPage() {
     setError('');
 
     if (fullName.trim().length < 2) {
-      setError('Please enter your full name (at least 2 characters).');
+      setError(t('auth.signup.errName'));
       return;
     }
     if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.');
+      setError(t('auth.signup.errEmail'));
       return;
     }
     if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+      setError(t('auth.signup.errPasswordLen'));
       return;
     }
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(t('auth.signup.errPasswordMatch'));
       return;
     }
 
@@ -46,10 +49,11 @@ export default function SignupPage() {
         full_name: fullName.trim(),
         email: email.trim(),
         password,
+        preferred_language: language,
       });
       navigate('/projects', { replace: true });
     } catch (err) {
-      setError(err.message || 'Unable to create account.');
+      setError(err.message || t('auth.signup.errGeneric'));
     } finally {
       setSubmitting(false);
     }
@@ -62,15 +66,17 @@ export default function SignupPage() {
 
         {/* Right Form Canvas (Warm Cream) */}
         <div className="auth-form-canvas">
+          <AuthLanguageBar />
+
           <div className="auth-form-card">
-            <span className="eyebrow-label" style={{ marginBottom: '0.55rem' }}>
-              NEW ACCOUNT
+            <span className="eyebrow-label" style={{ marginBottom: '0.45rem' }}>
+              {t('auth.signup.eyebrow')}
             </span>
             <h1 className="font-display" style={{ fontSize: '1.9rem', letterSpacing: '-0.025em', margin: '0 0 0.4rem' }}>
-              Create your account
+              {t('auth.signup.title')}
             </h1>
             <p style={{ margin: '0 0 1.55rem', color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.55 }}>
-              Set up your freelancer workspace in under a minute.
+              {t('auth.signup.subtitle')}
             </p>
 
             <ErrorBanner message={error} />
@@ -78,7 +84,7 @@ export default function SignupPage() {
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1.05rem' }}>
               <div>
                 <label htmlFor="signup-name" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                  Full name
+                  {t('auth.signup.fullName')}
                 </label>
                 <input
                   id="signup-name"
@@ -87,13 +93,13 @@ export default function SignupPage() {
                   className="input-field"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Alex Rivera"
+                  placeholder={t('auth.signup.fullNamePlaceholder')}
                 />
               </div>
 
               <div>
                 <label htmlFor="signup-email" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                  Email address
+                  {t('auth.login.email')}
                 </label>
                 <input
                   id="signup-email"
@@ -108,7 +114,7 @@ export default function SignupPage() {
 
               <div>
                 <label htmlFor="signup-password" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                  Password
+                  {t('auth.login.password')}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
@@ -118,7 +124,7 @@ export default function SignupPage() {
                     className="input-field"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 8 characters"
+                    placeholder={t('auth.signup.passwordPlaceholder')}
                     style={{ paddingRight: '2.6rem' }}
                   />
                   <button
@@ -145,7 +151,7 @@ export default function SignupPage() {
 
               <div>
                 <label htmlFor="signup-confirm" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                  Confirm password
+                  {t('auth.signup.confirmPassword')}
                 </label>
                 <input
                   id="signup-confirm"
@@ -154,21 +160,21 @@ export default function SignupPage() {
                   className="input-field"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter your password"
+                  placeholder={t('auth.signup.confirmPlaceholder')}
                 />
               </div>
 
               <MagneticButton type="submit" className="btn-primary" disabled={submitting} style={{ width: '100%', minHeight: '46px' }}>
                 {submitting ? <Loader2 size={16} /> : null}
-                {submitting ? 'Creating account...' : 'Create account'}
+                {submitting ? t('auth.signup.submitting') : t('auth.signup.submit')}
                 {!submitting && <ArrowRight size={15} />}
               </MagneticButton>
             </form>
 
             <p style={{ margin: '1.5rem 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-              Already have an account?{' '}
+              {t('auth.signup.hasAccount')}{' '}
               <Link to="/login" style={{ color: 'var(--accent-teal)', fontWeight: 600 }}>
-                Log in
+                {t('auth.signup.loginLink')}
               </Link>
             </p>
           </div>

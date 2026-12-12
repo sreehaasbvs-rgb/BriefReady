@@ -4,7 +4,9 @@ import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { BrandedLoader } from './components/common/BrandedLoader';
 import { ProtectedRoute, PublicOnlyRoute } from './components/common/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
 
+const LanguageSelectPage = lazy(() => import('./pages/LanguageSelectPage'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
@@ -28,6 +30,7 @@ function AppRoutes() {
     <Suspense fallback={<BrandedLoader />}>
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
+          <Route path="/select-language" element={<LanguageSelectPage />} />
           <Route
             path="/"
             element={
@@ -145,11 +148,13 @@ function AppRoutes() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <AuthProvider>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </AuthProvider>
+      </LanguageProvider>
     </MotionConfig>
   );
 }

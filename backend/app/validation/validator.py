@@ -1,6 +1,7 @@
 import re
 from typing import Any
 
+from app.nlp.multilingual import has_regional_negation
 from app.nlp.preprocessing import preprocess_description
 
 _NEGATION_PATTERN = re.compile(
@@ -56,6 +57,11 @@ def _validate_single_requirement(
     statement: str,
     category: str,
     source_sentence: str,
+    *,
+    is_translated: bool = False,
+    is_deferred: bool = False,
+    is_uncertain: bool = False,
+    language: str = "en",
 ) -> tuple[str, str]:
     """Validate one requirement against its evidence and the original description."""
     if not normalized_description:
@@ -75,6 +81,35 @@ def _validate_single_requirement(
         return (
             "Unsupported",
             "Supporting source sentence was not found in the original project description.",
+        )
+
+    if is_deferred:
+        return (
+            "Needs Review",
+            "Client indicated this feature is deferred for later (not confirmed for initial scope).",
+        )
+
+    if is_translated:
+        stmt_has_neg = bool(_NEGATION_PATTERN.search(statement))
+        base_lang = language.split("-")[0]
+        scoped_codes = [base_lang] if base_lang not in {"en", "mixed"} else None
+        src_has_neg = bool(
+            _NEGATION_PATTERN.search(source_sentence)
+            or has_regional_negation(source_sentence, scoped_codes)
+        )
+        if stmt_has_neg != src_has_neg:
+            return (
+                "Unsupported",
+                "Requirement negation conflicts with the supporting source sentence.",
+            )
+        if is_uncertain or category == "Unclear" or _AMBIGUITY_PATTERN.search(statement):
+            return (
+                "Needs Review",
+                f"Normalized from {language} message; interpretation is uncertain and requires review (original text preserved in evidence).",
+            )
+        return (
+            "Supported",
+            f"Normalized from {language} client message; original quote preserved in evidence (translated text is not an exact client quotation).",
         )
 
     if _has_negation_mismatch(statement, source_sentence):
@@ -153,6 +188,10 @@ def validate_requirements(
             statement=statement,
             category=category,
             source_sentence=source_sentence,
+            is_translated=bool(item.get("is_translated")),
+            is_deferred=bool(item.get("is_deferred")),
+            is_uncertain=bool(item.get("is_uncertain")),
+            language=str(item.get("language") or "en"),
         )
 
         validated.append(

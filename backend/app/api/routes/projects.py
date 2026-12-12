@@ -62,6 +62,7 @@ def analyze_project(
             description=request.description,
             user_id=current_user.id,
             project_name=request.project_name,
+            lang=getattr(current_user, "preferred_language", "en"),
         )
     except ValueError as exc:
         raise HTTPException(
@@ -173,6 +174,7 @@ def create_project_report(
             project_id=project_id,
             project_name=payload.project_name if payload else None,
             regenerate=payload.regenerate if payload else False,
+            lang=getattr(current_user, "preferred_language", "en"),
         )
     except LookupError as exc:
         raise HTTPException(
@@ -265,6 +267,7 @@ def create_project_report(
             project_id=project_id,
             project_name=payload.project_name if payload else None,
             regenerate=payload.regenerate if payload else False,
+            lang=getattr(current_user, "preferred_language", "en"),
         )
     except LookupError as exc:
         raise HTTPException(

@@ -14,10 +14,12 @@ import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PageTransition } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function FormGenerationPage() {
   const { projectId } = useParams();
+  const { t } = useLanguage();
   const [form, setForm] = useState(null);
   const [linkData, setLinkData] = useState(null);
   const [approvedCount, setApprovedCount] = useState(0);
@@ -144,14 +146,14 @@ export default function FormGenerationPage() {
         ) : !form ? (
           <form onSubmit={handleGenerateForm} className="surface-elevated" style={{ padding: '1.75rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>Generate Client Form</h2>
-              <span className="badge badge-confirmed">{approvedCount} Approved Questions Ready</span>
+              <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>{t('form.generateBtn')}</h2>
+              <span className="badge badge-confirmed">{approvedCount} {t('questions.approvedCount')}</span>
             </div>
 
             <div style={{ display: 'grid', gap: '1rem', marginBottom: '1.5rem' }}>
               <div>
                 <label htmlFor="form-title" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 500, marginBottom: '0.4rem' }}>
-                  Form Title
+                  {t('form.formTitleLabel')}
                 </label>
                 <input
                   id="form-title"
@@ -164,7 +166,7 @@ export default function FormGenerationPage() {
 
               <div>
                 <label htmlFor="form-intro" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 500, marginBottom: '0.4rem' }}>
-                  Client Introduction
+                  {t('form.introLabel')}
                 </label>
                 <textarea
                   id="form-intro"
@@ -182,7 +184,7 @@ export default function FormGenerationPage() {
               disabled={busy || approvedCount === 0}
             >
               {busy ? <Loader2 size={16} /> : null}
-              Generate Client Form
+              {busy ? t('form.generating') : t('form.generateBtn')}
             </button>
           </form>
         ) : (
@@ -191,13 +193,13 @@ export default function FormGenerationPage() {
             <section className="surface-elevated" style={{ padding: 'clamp(1.15rem, 3vw, 1.6rem)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>Shareable Client Link</h2>
+                  <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>{t('form.shareableLink')}</h2>
                   <p style={{ margin: '0.25rem 0 0', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                    Clients can open this URL and submit answers with zero login required.
+                    {t('form.subtitle')}
                   </p>
                 </div>
                 {linkData && (
-                  <StatusBadge status={linkData.is_link_active ? 'active' : 'inactive'} />
+                  <StatusBadge status={linkData.is_link_active ? 'Active' : 'Inactive'} />
                 )}
               </div>
 
@@ -222,7 +224,7 @@ export default function FormGenerationPage() {
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       <button type="button" className="btn-primary" onClick={handleCopy} style={{ padding: '0.42rem 0.9rem', fontSize: '0.82rem' }}>
                         {copied ? <Check size={14} /> : <Copy size={14} />}
-                        {copied ? 'Copied' : 'Copy Link'}
+                        {copied ? t('form.copied') : t('form.copyLink')}
                       </button>
                       <a
                         href={clientFormUrl}
@@ -232,7 +234,7 @@ export default function FormGenerationPage() {
                         style={{ padding: '0.42rem 0.9rem', fontSize: '0.82rem' }}
                       >
                         <ExternalLink size={14} />
-                        Open Form
+                        {t('form.openForm')}
                       </a>
                     </div>
                   </div>
@@ -246,7 +248,7 @@ export default function FormGenerationPage() {
                       style={{ padding: '0.42rem 0.9rem', fontSize: '0.8rem', borderColor: 'var(--status-rejected-border)' }}
                     >
                       <ShieldOff size={14} color="var(--status-rejected)" />
-                      Deactivate Link
+                      {t('form.deactivateLink')}
                     </button>
                   </div>
                 </div>
@@ -259,7 +261,7 @@ export default function FormGenerationPage() {
                     className="input-field"
                     value={expiresInDays}
                     onChange={(e) => setExpiresInDays(e.target.value)}
-                    placeholder="Expires in days (optional)"
+                    placeholder={t('form.expiresPlaceholder')}
                     style={{ width: '220px', fontSize: '0.88rem' }}
                   />
                   <button
@@ -269,7 +271,7 @@ export default function FormGenerationPage() {
                     onClick={handleGenerateLink}
                   >
                     <Link2 size={16} />
-                    Generate Unique Shareable Link
+                    {t('form.generateLinkBtn')}
                   </button>
                 </div>
               )}
@@ -279,7 +281,7 @@ export default function FormGenerationPage() {
             <section className="surface-panel" style={{ padding: '1.6rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                 <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                  FORM #{form.form_id} PREVIEW
+                  {t('form.previewHeader')} · #{form.form_id}
                 </span>
                 <StatusBadge status={form.status} />
               </div>
@@ -307,10 +309,12 @@ export default function FormGenerationPage() {
                           Q{q.display_order}
                         </span>
                         <span className={q.priority === 'High' ? 'badge badge-coral' : 'badge badge-neutral'}>
-                          {q.priority || 'Medium'} Priority
+                          {t(`priority.${q.priority || 'Medium'}Priority`)}
                         </span>
                       </div>
-                      <span className="badge badge-neutral">{q.field_type}</span>
+                      <span className="badge badge-neutral">
+                        {t(`fieldType.${q.field_type}`) === `fieldType.${q.field_type}` ? q.field_type : t(`fieldType.${q.field_type}`)}
+                      </span>
                     </div>
                     <div style={{ fontSize: '0.95rem', fontWeight: 500 }}>{q.question_text}</div>
                   </div>

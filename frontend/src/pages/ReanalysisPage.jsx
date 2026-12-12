@@ -6,10 +6,12 @@ import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PageTransition } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function ReanalysisPage() {
   const { projectId } = useParams();
+  const { t } = useLanguage();
   const [reanalysis, setReanalysis] = useState(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
@@ -50,11 +52,11 @@ export default function ReanalysisPage() {
       <PageTransition>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
-            <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-teal)' }}>
-              POST-CLARIFICATION REANALYSIS
+            <span className="eyebrow-label">
+              {t('reanalysis.eyebrow')}
             </span>
-            <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.55rem)', margin: '0.3rem 0 0' }}>
-              Updated Requirements & Gap Resolution
+            <h1 className="font-display" style={{ fontSize: 'var(--text-h1)', margin: '0.3rem 0 0' }}>
+              {t('reanalysis.title')}
             </h1>
           </div>
 
@@ -66,10 +68,10 @@ export default function ReanalysisPage() {
               onClick={handleRunReanalysis}
             >
               {running ? <Loader2 size={15} /> : <RefreshCw size={15} />}
-              {reanalysis ? 'Re-run Reanalysis' : 'Run Post-Clarification Reanalysis'}
+              {running ? t('reanalysis.running') : reanalysis ? t('reanalysis.rerunBtn') : t('reanalysis.runBtn')}
             </button>
             <Link to={`/projects/${projectId}/report`} className="btn-primary">
-              Generate Final Report
+              {t('reanalysis.generateReport')}
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -85,8 +87,7 @@ export default function ReanalysisPage() {
               Ready to reanalyse with client clarifications
             </h2>
             <p style={{ margin: '0 0 1.4rem', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-              Once the client has submitted their clarification answers, run reanalysis to update
-              requirement statuses, resolve missing details, and preserve historical evidence.
+              {t('reanalysis.empty')}
             </p>
             <button
               type="button"
@@ -95,7 +96,7 @@ export default function ReanalysisPage() {
               onClick={handleRunReanalysis}
             >
               {running ? <Loader2 size={16} /> : <Sparkles size={16} />}
-              Run Post-Clarification Reanalysis
+              {running ? t('reanalysis.running') : t('reanalysis.runBtn')}
             </button>
           </div>
         ) : (
@@ -105,7 +106,7 @@ export default function ReanalysisPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '0.9rem' }}>
                 <CheckCircle2 size={18} color="var(--accent-teal)" />
                 <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600 }}>
-                  Newly Confirmed by Client ({reanalysis.newly_confirmed_requirements.length})
+                  {t('reanalysis.newlyConfirmed')} ({reanalysis.newly_confirmed_requirements.length})
                 </h2>
               </div>
               {reanalysis.newly_confirmed_requirements.length === 0 ? (
@@ -135,8 +136,8 @@ export default function ReanalysisPage() {
             {/* Resolved vs Remaining Missing Information */}
             <section className="grid-2">
               <div className="surface-panel" style={{ padding: '1.35rem' }}>
-                <h3 style={{ margin: '0 0 0.85rem', fontSize: '1rem', color: 'var(--accent-teal)', fontWeight: 600 }}>
-                  Resolved Missing Information ({reanalysis.resolved_missing_information.length})
+                <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--accent-teal)', fontWeight: 600 }}>
+                  {t('reanalysis.resolvedGaps')} ({reanalysis.resolved_missing_information.length})
                 </h3>
                 {reanalysis.resolved_missing_information.length === 0 ? (
                   <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>None resolved yet.</p>
@@ -153,7 +154,7 @@ export default function ReanalysisPage() {
 
               <div className="surface-panel" style={{ padding: '1.35rem' }}>
                 <h3 style={{ margin: '0 0 0.85rem', fontSize: '1rem', color: 'var(--accent-coral-hover)', fontWeight: 600 }}>
-                  Remaining Missing Information ({reanalysis.remaining_missing_information.length})
+                  {t('reanalysis.remainingGaps')} ({reanalysis.remaining_missing_information.length})
                 </h3>
                 {reanalysis.remaining_missing_information.length === 0 ? (
                   <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>All tracked gaps addressed.</p>
@@ -172,18 +173,20 @@ export default function ReanalysisPage() {
             {/* Updated Requirements */}
             <section>
               <h2 style={{ margin: '0 0 0.9rem', fontSize: '1.12rem', fontWeight: 600 }}>
-                Updated Requirements ({reanalysis.updated_requirements.length})
+                {t('reanalysis.updatedReqs')} ({reanalysis.updated_requirements.length})
               </h2>
               <div style={{ display: 'grid', gap: '0.85rem' }}>
                 {reanalysis.updated_requirements.map((req) => (
                   <div key={req.id} className="surface-panel" style={{ padding: '1.15rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <span className="badge badge-neutral">{req.category}</span>
+                      <span className="badge badge-neutral">
+                        {t(`category.${req.category}`) === `category.${req.category}` ? req.category : t(`category.${req.category}`)}
+                      </span>
                       <StatusBadge status={req.validation_status} />
                     </div>
                     <p style={{ margin: '0 0 0.4rem', fontWeight: 500 }}>{req.requirement_text}</p>
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                      Original Evidence: “{req.supporting_evidence}”
+                      {t('requirements.evidence')}: “{req.supporting_evidence}”
                     </div>
                   </div>
                 ))}
@@ -201,9 +204,9 @@ export default function ReanalysisPage() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <h2 style={{ margin: 0, fontSize: '1.08rem', color: 'var(--accent-coral-hover)', fontWeight: 600 }}>
-                  AI Recommendations (Advisory Only)
+                  {t('reanalysis.advisoryTitle')}
                 </h2>
-                <span className="badge badge-ai">Not Client-Confirmed</span>
+                <span className="badge badge-ai">{t('reanalysis.notConfirmed')}</span>
               </div>
               <div style={{ display: 'grid', gap: '0.6rem' }}>
                 {reanalysis.ai_recommendations.map((rec, idx) => (

@@ -5,12 +5,16 @@ import { api } from '../api/client';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { PageTransition } from '../components/motion/MotionPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { SUPPORTED_LANGUAGES } from '../i18n/languages';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function ProfilePage() {
   const { user, setUser, logout } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState(user?.full_name || '');
+  const [selectedLang, setSelectedLang] = useState(user?.preferred_language || language || 'en');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -25,8 +29,12 @@ export default function ProfilePage() {
     }
     setSaving(true);
     try {
-      const updated = await api.updateMe(fullName.trim());
+      const updated = await api.updateMe({
+        full_name: fullName.trim(),
+        preferred_language: selectedLang,
+      });
       setUser(updated);
+      setLanguage(selectedLang, { markSelected: true });
       setSaved(true);
     } catch (err) {
       setError(err.message || 'Failed to update profile.');
@@ -44,11 +52,11 @@ export default function ProfilePage() {
     <WorkspaceLayout>
       <PageTransition>
         <div className="container-narrow">
-          <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
-            ACCOUNT SETTINGS
+          <span className="eyebrow-label">
+            {t('profile.eyebrow')}
           </span>
-          <h1 className="font-display" style={{ fontSize: '2rem', margin: '0.3rem 0 1.5rem' }}>
-            Profile & Session
+          <h1 className="font-display" style={{ fontSize: 'var(--text-h1)', margin: '0.3rem 0 1.5rem' }}>
+            {t('profile.title')}
           </h1>
 
           <ErrorBanner message={error} />
@@ -57,7 +65,7 @@ export default function ProfilePage() {
             <div style={{ display: 'grid', gap: '1.1rem', maxWidth: '460px' }}>
               <div>
                 <label htmlFor="profile-name" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                  Full name
+                  {t('profile.fullName')}
                 </label>
                 <input
                   id="profile-name"
@@ -70,7 +78,7 @@ export default function ProfilePage() {
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                  Email address
+                  {t('profile.email')}
                 </label>
                 <input
                   type="text"
@@ -81,10 +89,28 @@ export default function ProfilePage() {
                 />
               </div>
 
+              <div>
+                <label htmlFor="profile-language" style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  {t('profile.language')}
+                </label>
+                <select
+                  id="profile-language"
+                  className="input-field"
+                  value={selectedLang}
+                  onChange={(e) => setSelectedLang(e.target.value)}
+                >
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.nativeName} ({l.englishName})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <button type="submit" className="btn-primary" disabled={saving}>
                   {saving ? <Loader2 size={15} /> : saved ? <Check size={15} /> : null}
-                  {saving ? 'Saving...' : saved ? 'Saved' : 'Save Changes'}
+                  {saving ? t('profile.saving') : saved ? t('profile.saved') : t('profile.save')}
                 </button>
               </div>
             </div>
@@ -92,14 +118,14 @@ export default function ProfilePage() {
 
           <div className="surface-panel" style={{ padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
-              <strong style={{ fontSize: '0.96rem' }}>Sign out</strong>
+              <strong style={{ fontSize: '0.96rem' }}>{t('profile.signOutTitle')}</strong>
               <p style={{ margin: '0.2rem 0 0', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                Revoke your current session token on this device.
+                {t('profile.signOutDesc')}
               </p>
             </div>
             <button type="button" className="btn-secondary" onClick={handleLogout}>
               <LogOut size={15} />
-              Log out
+              {t('nav.logout')}
             </button>
           </div>
         </div>

@@ -63,6 +63,7 @@ async function request(path, options = {}) {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const headers = {
     'Content-Type': 'application/json',
+    'X-Language': localStorage.getItem('briefready_language') || 'en',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
@@ -123,18 +124,23 @@ export const api = {
   healthCheck: () => request('/', { skipAuth: true }),
 
   // Authentication
-  signup: ({ full_name, email, password }) =>
+  signup: ({ full_name, email, password, preferred_language }) =>
     request('/api/v1/auth/signup', {
       method: 'POST',
       skipAuth: true,
-      body: JSON.stringify({ full_name, email, password }),
+      body: JSON.stringify({
+        full_name,
+        email,
+        password,
+        preferred_language: preferred_language || localStorage.getItem('briefready_language') || 'en',
+      }),
     }),
 
-  login: ({ email, password, remember_me = false }) =>
+  login: ({ email, password, remember_me = false, preferred_language = null }) =>
     request('/api/v1/auth/login', {
       method: 'POST',
       skipAuth: true,
-      body: JSON.stringify({ email, password, remember_me }),
+      body: JSON.stringify({ email, password, remember_me, preferred_language }),
     }),
 
   logout: () =>
@@ -144,10 +150,12 @@ export const api = {
 
   getMe: () => request('/api/v1/auth/me'),
 
-  updateMe: (full_name) =>
+  updateMe: (payload) =>
     request('/api/v1/auth/me', {
       method: 'PATCH',
-      body: JSON.stringify({ full_name }),
+      body: JSON.stringify(
+        typeof payload === 'string' ? { full_name: payload } : payload
+      ),
     }),
 
   // Projects & Initial Analysis

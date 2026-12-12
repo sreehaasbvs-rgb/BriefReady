@@ -10,10 +10,12 @@ import {
   ExpandableSection,
   PageTransition,
 } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function AnalysisDashboardPage() {
   const { projectId } = useParams();
+  const { t } = useLanguage();
   const [data, setData] = useState(null);
   const [expandedGaps, setExpandedGaps] = useState({});
   const [loading, setLoading] = useState(true);
@@ -79,28 +81,28 @@ export default function AnalysisDashboardPage() {
               <div style={{ minWidth: '240px', flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
                   <span style={{ fontSize: 'var(--text-meta)', color: 'var(--accent-teal)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-                    Analysis Overview
+                    {t('analysis.eyebrow')}
                   </span>
                   {data.project.updated_at && (
                     <span style={{ fontSize: 'var(--text-meta)', color: 'var(--text-muted)' }}>
-                      · Updated {new Date(data.project.updated_at).toLocaleDateString()}
+                      · {t('projects.updated')} {new Date(data.project.updated_at).toLocaleDateString()}
                     </span>
                   )}
                 </div>
                 <h1 style={{ margin: '0 0 0.4rem' }}>
-                  {data.project.name || 'Initial Project Breakdown'}
+                  {data.project.name || t('analysis.title')}
                 </h1>
                 <p style={{ margin: 0, fontSize: 'var(--text-body)', color: 'var(--text-secondary)' }}>
-                  Review extracted scope, verify readiness, and approve clarification questions for your client.
+                  {t('analysis.subtitle')}
                 </p>
               </div>
 
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
                 <Link to={`/projects/${projectId}/requirements`} className="btn-secondary">
-                  Inspect Requirements
+                  {t('analysis.inspectRequirements')}
                 </Link>
                 <Link to={`/projects/${projectId}/questions`} className="btn-primary">
-                  Review Clarification Questions
+                  {t('analysis.reviewQuestions')}
                   <ArrowRight size={15} />
                 </Link>
               </div>
@@ -118,7 +120,7 @@ export default function AnalysisDashboardPage() {
             >
               <div>
                 <div style={{ fontSize: 'var(--text-meta)', fontWeight: 600, color: 'var(--text-muted)' }}>
-                  Supported Requirements
+                  {t('analysis.supportedReqs')}
                 </div>
                 <div className="font-display" style={{ fontSize: '2.25rem', lineHeight: 1.1, color: 'var(--accent-teal)', marginTop: '0.25rem' }}>
                   <AnimatedCounter value={supportedCount} />
@@ -130,7 +132,7 @@ export default function AnalysisDashboardPage() {
 
               <div>
                 <div style={{ fontSize: 'var(--text-meta)', fontWeight: 600, color: 'var(--text-muted)' }}>
-                  Missing Decisions
+                  {t('analysis.missingDecisions')}
                 </div>
                 <div className="font-display" style={{ fontSize: '2.25rem', lineHeight: 1.1, color: 'var(--accent-coral)', marginTop: '0.25rem' }}>
                   <AnimatedCounter value={missingInfo.length} />
@@ -139,7 +141,7 @@ export default function AnalysisDashboardPage() {
 
               <div>
                 <div style={{ fontSize: 'var(--text-meta)', fontWeight: 600, color: 'var(--text-muted)' }}>
-                  Clarification Questions
+                  {t('analysis.clarificationQuestions')}
                 </div>
                 <div className="font-display" style={{ fontSize: '2.25rem', lineHeight: 1.1, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
                   <AnimatedCounter value={questions.length} />
@@ -151,9 +153,9 @@ export default function AnalysisDashboardPage() {
             <div className="grid-2" style={{ gap: '2rem', alignItems: 'start', marginBottom: '2.5rem' }}>
               <section style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <h2 style={{ margin: 0 }}>Original Client Brief</h2>
+                  <h2 style={{ margin: 0 }}>{t('analysis.originalBrief')}</h2>
                   {reviewCount > 0 && (
-                    <span className="badge badge-coral">{reviewCount} Needs Review</span>
+                    <span className="badge badge-coral">{reviewCount} {t('analysis.needsReview')}</span>
                   )}
                 </div>
                 <div
@@ -172,9 +174,9 @@ export default function AnalysisDashboardPage() {
 
               <section style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', gap: '0.5rem' }}>
-                  <h2 style={{ margin: 0 }}>Project Readiness</h2>
+                  <h2 style={{ margin: 0 }}>{t('analysis.projectReadiness')}</h2>
                   <span className="font-mono" style={{ fontSize: 'var(--text-meta)', color: 'var(--accent-teal)', fontWeight: 700 }}>
-                    {readinessPct}% grounded
+                    {readinessPct}{t('analysis.groundedPct')}
                   </span>
                 </div>
 
@@ -222,11 +224,11 @@ export default function AnalysisDashboardPage() {
 
                   <div style={{ paddingTop: '0.65rem', borderTop: '1px solid var(--border-subtle)', display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
                     <Link to={`/projects/${projectId}/questions`} className="btn-teal">
-                      Review Questions
+                      {t('requirements.reviewQuestions')}
                       <ArrowRight size={15} />
                     </Link>
                     <Link to={`/projects/${projectId}/report`} className="btn-secondary">
-                      View Execution Report
+                      {t('report.title')}
                     </Link>
                   </div>
                 </div>
@@ -237,10 +239,10 @@ export default function AnalysisDashboardPage() {
             <section>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <h2 style={{ margin: 0 }}>
-                  Missing Project Information ({missingInfo.length})
+                  {t('analysis.topMissing')} ({missingInfo.length})
                 </h2>
                 <Link to={`/projects/${projectId}/questions`} style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--accent-teal)' }}>
-                  Review generated questions →
+                  {t('analysis.reviewQuestions')} →
                 </Link>
               </div>
 

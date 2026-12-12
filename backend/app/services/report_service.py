@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database.repository import get_project_analysis_data
 from app.forms.response_service import get_project_form_responses
 from app.models.project import ExecutionReport
+from app.nlp.localization import localize_report_dict, normalize_lang_code
 from app.schemas.project import (
     ExecutionReportResponse,
     ExecutionReportSections,
@@ -62,7 +63,12 @@ _KNOWN_INTEGRATIONS: tuple[tuple[str, str], ...] = (
 )
 
 _SECURITY_NFR_PATTERN = re.compile(
-    r"\b(?:encrypt|ssl|tls|https|gdpr|hipaa|soc\s*2|security|privacy|sensitive|plain-?text|auth|csrf|rate limit)\b",
+    r"\b(?:encrypt(?:ed|ion)?|ssl|tls|https|gdpr|hipaa|soc\s*2|security|privacy|sensitive|plain-?text|auth|csrf|rate limit)\b",
+    re.IGNORECASE,
+)
+
+_PERFORMANCE_RELIABILITY_NFR_PATTERN = re.compile(
+    r"\b(?:fast|speed|latency|response\s+time|load\s+time|throughput|milliseconds?|seconds?|ms|scalable|scalability|concurrent|performance|uptime|availability|available|downtime|fault-?tolerant|backup|recovery|reliable|reliability|responsive|mobile-?friendly)\b|\b99(?:\.\d+)?%",
     re.IGNORECASE,
 )
 
@@ -247,6 +253,7 @@ def generate_execution_report(
     project_id: int,
     project_name: str | None = None,
     regenerate: bool = False,
+    lang: str = "en",
 ) -> ExecutionReportResponse:
     """Generate and persist a concise, developer-focused project execution blueprint."""
     analysis_data = get_project_analysis_data(db, project_id)
@@ -512,7 +519,10 @@ def generate_execution_report(
         r for r in non_functional_reqs if _SECURITY_NFR_PATTERN.search(r["statement"])
     ]
     performance_and_reliability = [
-        r for r in non_functional_reqs if not _SECURITY_NFR_PATTERN.search(r["statement"])
+        r
+        for r in non_functional_reqs
+        if _PERFORMANCE_RELIABILITY_NFR_PATTERN.search(r["statement"])
+        or not _SECURITY_NFR_PATTERN.search(r["statement"])
     ]
 
     technical_requirements = {
@@ -733,6 +743,10 @@ def generate_execution_report(
         implementation_checklist=implementation_checklist,
     )
 
+    localized_sections_dict = localize_report_dict(
+        sections.model_dump(), normalize_lang_code(lang)
+    )
+    sections = ExecutionReportSections.model_validate(localized_sections_dict)
     serialized_json = sections.model_dump_json()
 
     try:

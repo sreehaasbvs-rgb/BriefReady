@@ -17,7 +17,7 @@ _UI_UX_CONCRETE_PATTERN = re.compile(
 )
 
 _CONSTRAINT_PATTERN = re.compile(
-    r"\b(?:budget|fixed\s+budget|cost\s+limit|deadline|timeline|launch\s+(?:date|asap|as\s+soon\s+as\s+possible)|as\s+soon\s+as\s+possible|within\s+\d+\s+(?:days?|weeks?|months?)|gdpr|hipaa|soc\s*2|compliance|compliant|out\s+of\s+scope|not\s+required)\b",
+    r"\b(?:budget|fixed\s+budget|cost\s+limit|deadline|timeline|launch\s+(?:date|asap|as\s+soon\s+as\s+possible)|as\s+soon\s+as\s+possible|within\s+\d+\s+(?:days?|weeks?|months?)|gdpr|hipaa|soc\s*2|compliance|compliant|out\s+of\s+scope|not\s+required|must\s+not\s+(?:include|be\s+mandatory))\b",
     re.IGNORECASE,
 )
 
@@ -100,6 +100,16 @@ def _classify_statement(statement: str, context: str = "") -> tuple[str, str]:
             f"Describes specific system or user behavior: {unique_actions}.",
         )
 
+    if not nfr_matches and re.search(
+        r"\b(?:must\s+(?:support|include|provide|allow|enable)|user\s+profile|user\s+accounts?)\b",
+        statement,
+        re.IGNORECASE,
+    ):
+        return (
+            "Functional",
+            "Describes a required system capability or user-facing feature.",
+        )
+
     # 7. Mixed functional + non-functional indicators
     if fr_matches and nfr_matches:
         # If it is a vague speed/quality word like "fast", keep Unclear for clarification
@@ -162,16 +172,30 @@ def classify_requirements(extracted: dict[str, Any] | None) -> dict[str, Any]:
         if not isinstance(statement, str) or not statement.strip():
             continue
 
-        category, reason = _classify_statement(statement, context=str(context or ""))
-        classified.append(
-            {
-                "id": req_id,
-                "statement": statement,
-                "category": category,
-                "reason": reason,
-                "source_sentence": source_sentence,
-            }
-        )
+        if req.get("is_deferred"):
+            category, reason = (
+                "Constraint",
+                "Deferred scope item; not confirmed for initial release.",
+            )
+        elif req.get("is_uncertain"):
+            category, reason = (
+                "Unclear",
+                "Uncertain regional or informal phrasing; requires clarification.",
+            )
+        else:
+            category, reason = _classify_statement(statement, context=str(context or ""))
+
+        classified_item: dict[str, Any] = {
+            "id": req_id,
+            "statement": statement,
+            "category": category,
+            "reason": reason,
+            "source_sentence": source_sentence,
+        }
+        for meta_key in ("language", "is_translated", "is_deferred", "is_uncertain", "normalization_note"):
+            if meta_key in req:
+                classified_item[meta_key] = req[meta_key]
+        classified.append(classified_item)
 
     return {
         "original_text": original_text,

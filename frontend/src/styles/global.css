@@ -543,9 +543,11 @@ select {
     radial-gradient(520px circle at 12% 88%, rgba(23, 107, 104, 0.065), transparent 60%),
     var(--bg-canvas);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 3vw, 2rem);
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 3.5vw, 2.5rem) clamp(1rem, 3vw, 2rem);
 }
 
 .auth-form-card {
@@ -555,7 +557,7 @@ select {
   border: 1px solid var(--border-subtle);
   border-radius: 18px;
   box-shadow: 0 4px 24px rgba(48, 49, 46, 0.06), 0 1px 3px rgba(48, 49, 46, 0.04);
-  padding: clamp(1.5rem, 4vw, 2.5rem);
+  padding: clamp(1.5rem, 4vw, 2.35rem);
 }
 
 .auth-brand-cards {
@@ -567,6 +569,28 @@ select {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.8rem;
+}
+
+.lang-hero-grid {
+  display: grid;
+  grid-template-columns: 1.18fr 0.82fr;
+  gap: 2.25rem;
+  align-items: center;
+}
+
+.lang-tile:focus-visible {
+  outline: 2px solid #E77B5B;
+  outline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+  .lang-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  .lang-constellation {
+    display: none !important;
+  }
 }
 
 .filter-bar {

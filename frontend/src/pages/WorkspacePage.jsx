@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { MagneticButton, PageTransition } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 const SAMPLE_BRIEFS = [
@@ -22,6 +23,7 @@ const SAMPLE_BRIEFS = [
 
 export default function WorkspacePage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const [projectName, setProjectName] = useState('');
   const [description, setDescription] = useState('');
@@ -56,7 +58,7 @@ export default function WorkspacePage() {
 
     const trimmed = description.trim();
     if (!trimmed) {
-      setError('Please enter a client project description before analyzing.');
+      setError(t('workspace.errEmpty'));
       return;
     }
     if (trimmed.length > 10000) {
@@ -85,14 +87,13 @@ export default function WorkspacePage() {
       <PageTransition>
         <div style={{ marginBottom: '2.25rem' }}>
           <span className="eyebrow-label">
-            NEW PROJECT STUDIO
+            {t('workspace.eyebrow')}
           </span>
           <h1 className="font-display" style={{ fontSize: 'var(--text-h1)', lineHeight: 1.12, margin: '0.45rem 0 0.55rem' }}>
-            Start from the client’s <span className="text-accent-highlight">raw brief</span>.
+            {t('workspace.title')}
           </h1>
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.98rem', maxWidth: '600px' }}>
-            Name your project and paste email notes or a rough client message. BriefReady
-            persists everything to your account so you can resume anytime.
+            {t('workspace.subtitle')}
           </p>
         </div>
 
@@ -137,7 +138,7 @@ export default function WorkspacePage() {
 
             <div style={{ marginBottom: '1rem' }}>
               <label htmlFor="project-name" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.35rem', color: 'var(--text-secondary)' }}>
-                Project Name (optional)
+                {t('workspace.projectName')}
               </label>
               <input
                 id="project-name"
@@ -145,20 +146,20 @@ export default function WorkspacePage() {
                 className="input-field"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                placeholder="e.g., Artisan Jewelry E-Commerce Store"
+                placeholder={t('workspace.projectNamePlaceholder')}
                 maxLength={200}
               />
             </div>
 
             <label htmlFor="project-description" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.35rem', color: 'var(--text-secondary)' }}>
-              Client Project Description
+              {t('workspace.briefLabel')}
             </label>
             <textarea
               id="project-description"
               rows={9}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Write or paste the client’s project description here..."
+              placeholder={t('workspace.briefPlaceholder')}
               style={{
                 width: '100%',
                 border: 'none',
@@ -185,18 +186,18 @@ export default function WorkspacePage() {
               }}
             >
               <div className="font-mono" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                {wordCount} words · {description.length} / 10,000 chars
+                {wordCount} {t('workspace.wordCount')} · {description.length} / 10,000 {t('workspace.charCount')}
               </div>
 
               <MagneticButton type="submit" className="btn-primary" disabled={isSubmitting}>
                 {isSubmitting ? (
                   <>
                     <Loader2 size={16} />
-                    Analyzing Brief...
+                    {t('workspace.analyzing')}
                   </>
                 ) : (
                   <>
-                    Analyze Brief
+                    {t('workspace.analyze')}
                     <ArrowRight size={15} />
                   </>
                 )}
@@ -208,20 +209,20 @@ export default function WorkspacePage() {
           <aside style={{ display: 'grid', gap: '1.25rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                YOUR RECENT PROJECTS
+                {t('workspace.recentTitle')}
               </span>
               <Link to="/projects" style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--accent-teal)' }}>
-                View all
+                {t('common.viewAll')}
               </Link>
             </div>
 
             {loadingRecent ? (
               <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-                Loading your projects...
+                {t('workspace.loadingRecent')}
               </p>
             ) : recentProjects.length === 0 ? (
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                Your analyzed projects will appear here automatically.
+                {t('workspace.emptyRecent')}
               </p>
             ) : (
               <div style={{ borderTop: '1px solid var(--border-subtle)' }}>

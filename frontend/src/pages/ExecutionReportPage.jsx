@@ -16,9 +16,10 @@ import { api } from '../api/client';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { ExpandableSection, PageTransition } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
-function reportToMarkdown(reportData) {
+function reportToMarkdown(reportData, t = (_k) => _k) {
   const r = reportData.report;
   const tech = r.technical_requirements || {};
   const perf = tech.performance_and_reliability || tech.non_functional_requirements || [];
@@ -27,51 +28,51 @@ function reportToMarkdown(reportData) {
   const integ = tech.integrations_and_data || [];
 
   const lines = [
-    `# ${r.project_overview.project_name || 'BriefReady Project Execution Specification'}`,
+    `# ${r.project_overview.project_name || t('report.title')}`,
     '',
-    '## 1. Project Overview',
+    `## 1. ${t('report.s1')}`,
     r.project_overview.summary,
     '',
-    '## 2. Core Functional Requirements',
+    `## 2. ${t('report.s2')}`,
     ...(r.functional_requirements.length
       ? r.functional_requirements.map((x) => `- ${x.statement}`)
-      : ['- None recorded.']),
+      : [`- ${t('report.noneSpecified')}`]),
     '',
-    '## 3. UI/UX Requirements',
+    `## 3. ${t('report.s3')}`,
     ...(r.ui_and_design_requirements.length
       ? r.ui_and_design_requirements.map((u) => `- ${u.requirement}`)
-      : ['- None specified by client.']),
+      : [`- ${t('report.noneSpecified')}`]),
     '',
-    '## 4. Technical & Non-Functional Requirements',
-    '### Technologies',
+    `## 4. ${t('report.s4')}`,
+    `### ${t('report.confirmedTech')}`,
     ...(tech.technologies?.length
-      ? tech.technologies.map((t) => `- ${t.technology}`)
-      : ['- Pending client/architecture confirmation']),
-    '### Integrations & Payment Methods',
+      ? tech.technologies.map((item) => `- ${item.technology}`)
+      : [`- ${t('report.noneSpecified')}`]),
+    `### ${t('report.integrations')}`,
     ...(integ.length
       ? integ.map((i) => `- ${i.statement}`)
-      : ['- None specified']),
-    '### Performance & Reliability',
-    ...(perf.length ? perf.map((p) => `- ${p.statement}`) : ['- Standard web performance']),
-    '### Security',
-    ...(sec.length ? sec.map((s) => `- ${s.statement}`) : ['- Standard HTTPS and input validation']),
-    '### Infrastructure & Deployment',
-    ...(infra.length ? infra.map((inf) => `- ${inf.statement}`) : ['- Pending hosting confirmation']),
+      : [`- ${t('report.noneSpecified')}`]),
+    `### ${t('report.performance')}`,
+    ...(perf.length ? perf.map((p) => `- ${p.statement}`) : [`- ${t('report.noneSpecified')}`]),
+    `### ${t('report.security')}`,
+    ...(sec.length ? sec.map((s) => `- ${s.statement}`) : [`- ${t('report.noneSpecified')}`]),
+    `### ${t('report.infrastructure')}`,
+    ...(infra.length ? infra.map((inf) => `- ${inf.statement}`) : [`- ${t('report.noneSpecified')}`]),
     '',
-    '## 5. Deliverables',
+    `## 5. ${t('report.s5')}`,
     ...r.deliverables.map((d) => `- **${d.deliverable}**: ${d.scope}`),
     '',
-    '## 6. Development Roadmap',
+    `## 6. ${t('report.s6')}`,
     ...r.development_tasks.map(
-      (t) => `- [${t.task_id}] (${t.phase}${t.priority ? ` · ${t.priority}` : ''}) **${t.title}** — ${t.description}`
+      (task) => `- [${task.task_id}] (${task.phase}${task.priority ? ` · ${task.priority}` : ''}) **${task.title}** — ${task.description}`
     ),
     '',
-    '## 7. Pending Client Decisions',
+    `## 7. ${t('report.s7')}`,
     ...(r.unresolved_decisions.missing_decisions || []).map(
       (m) => `- **${m.category}**: ${m.description}`
     ),
     ...(r.unresolved_decisions.unanswered_questions || []).map(
-      (q) => `- Unanswered: ${q.question || q.statement}`
+      (q) => `- ${q.question || q.statement}`
     ),
   ];
   return lines.join('\n');
@@ -95,6 +96,7 @@ function SectionHeading({ number, title, count }) {
 
 export default function ExecutionReportPage() {
   const { projectId } = useParams();
+  const { t } = useLanguage();
   const [reportData, setReportData] = useState(null);
   const [projectName, setProjectName] = useState('');
   const [showAi, setShowAi] = useState(false);
@@ -152,7 +154,7 @@ export default function ExecutionReportPage() {
 
   const handleCopyMarkdown = async () => {
     if (!reportData) return;
-    await navigator.clipboard.writeText(reportToMarkdown(reportData));
+    await navigator.clipboard.writeText(reportToMarkdown(reportData, t));
     setCopiedMd(true);
     setTimeout(() => setCopiedMd(false), 2000);
   };
@@ -176,10 +178,10 @@ export default function ExecutionReportPage() {
           >
             <div>
               <span className="eyebrow-label" style={{ marginBottom: '0.35rem' }}>
-                Development Specification
+                {t('report.eyebrow')}
               </span>
               <h1 style={{ margin: 0 }}>
-                Project <span className="text-accent-highlight">Execution Report</span>
+                {t('report.title')}
               </h1>
             </div>
 
@@ -190,11 +192,11 @@ export default function ExecutionReportPage() {
                 </span>
                 <button type="button" className="btn-secondary" onClick={handleCopyMarkdown}>
                   {copiedMd ? <Check size={16} /> : <Copy size={16} />}
-                  {copiedMd ? 'Copied Markdown' : 'Copy Markdown'}
+                  {copiedMd ? t('report.copiedMd') : t('report.copyMd')}
                 </button>
                 <button type="button" className="btn-secondary" onClick={handleDownloadJson}>
                   <Download size={16} />
-                  Export JSON
+                  {t('report.exportJson')}
                 </button>
                 <button
                   type="button"
@@ -203,7 +205,7 @@ export default function ExecutionReportPage() {
                   onClick={() => handleGenerate(true)}
                 >
                   {generating ? <Loader2 size={16} /> : <RefreshCw size={16} />}
-                  Regenerate
+                  {t('report.regenerate')}
                 </button>
               </div>
             )}
@@ -217,10 +219,10 @@ export default function ExecutionReportPage() {
             <div className="editorial-sheet" style={{ padding: '2.25rem', maxWidth: '680px' }}>
               <FileText size={28} color="var(--accent-teal)" style={{ marginBottom: '0.85rem' }} />
               <h2 style={{ margin: '0 0 0.5rem' }}>
-                Generate Developer Execution Specification
+                {t('report.emptyTitle')}
               </h2>
               <p style={{ margin: '0 0 1.4rem', color: 'var(--text-secondary)', fontSize: '1.0625rem', lineHeight: 1.65 }}>
-                Compile confirmed features, functional requirements, technical constraints, and an ordered development roadmap into a single-column build specification.
+                {t('report.emptyDesc')}
               </p>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <input
@@ -228,7 +230,7 @@ export default function ExecutionReportPage() {
                   className="input-field"
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
-                  placeholder="Project name (optional)"
+                  placeholder={t('workspace.projectName')}
                   style={{ flex: 1, minWidth: '240px', fontSize: '1rem' }}
                 />
                 <button
@@ -238,7 +240,7 @@ export default function ExecutionReportPage() {
                   onClick={() => handleGenerate(false)}
                 >
                   {generating ? <Loader2 size={16} /> : null}
-                  Generate Execution Report
+                  {t('report.generate')}
                 </button>
               </div>
             </div>
@@ -255,7 +257,7 @@ export default function ExecutionReportPage() {
             >
               {/* 1. Project Overview */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="1" title="Project Overview" />
+                <SectionHeading number="1" title={t('report.s1')} />
                 {report.project_overview.project_name && (
                   <h3 style={{ margin: '0 0 0.5rem', color: 'var(--text-primary)' }}>
                     {report.project_overview.project_name}
@@ -268,10 +270,10 @@ export default function ExecutionReportPage() {
 
               {/* 2. Core Functional Requirements */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="2" title="Core Functional Requirements" count={report.functional_requirements.length} />
+                <SectionHeading number="2" title={t('report.s2')} count={report.functional_requirements.length} />
                 {report.functional_requirements.length === 0 ? (
                   <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                    No confirmed functional requirements recorded.
+                    {t('report.noneSpecified')}
                   </p>
                 ) : (
                   <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.55rem', fontSize: '1.02rem', lineHeight: 1.55 }}>
@@ -286,10 +288,10 @@ export default function ExecutionReportPage() {
 
               {/* 3. UI/UX Requirements */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="3" title="UI/UX Requirements" count={report.ui_and_design_requirements.length} />
+                <SectionHeading number="3" title={t('report.s3')} count={report.ui_and_design_requirements.length} />
                 {report.ui_and_design_requirements.length === 0 ? (
                   <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                    No explicit UI/UX preferences specified by the client.
+                    {t('report.noneSpecified')}
                   </p>
                 ) : (
                   <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.5rem', fontSize: '1.02rem', lineHeight: 1.55 }}>
@@ -304,12 +306,12 @@ export default function ExecutionReportPage() {
 
               {/* 4. Technical & Non-Functional Requirements */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="4" title="Technical & Non-Functional Requirements" />
+                <SectionHeading number="4" title={t('report.s4')} />
                 <div style={{ display: 'grid', gap: '1rem', fontSize: '1rem' }}>
                   <div>
-                    <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>Confirmed Technologies</h3>
+                    <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.confirmedTech')}</h3>
                     {report.technical_requirements.technologies.length === 0 ? (
-                      <p style={{ margin: 0, color: 'var(--text-secondary)' }}>None explicitly specified by client.</p>
+                      <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{t('report.noneSpecified')}</p>
                     ) : (
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
                         {report.technical_requirements.technologies.map((t, i) => (
@@ -321,7 +323,7 @@ export default function ExecutionReportPage() {
 
                   {report.technical_requirements.integrations_and_data?.length > 0 && (
                     <div>
-                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>Payments & External Integrations</h3>
+                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.integrations')}</h3>
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
                         {report.technical_requirements.integrations_and_data.map((item, i) => (
                           <li key={i}>{item.statement}</li>
@@ -334,7 +336,7 @@ export default function ExecutionReportPage() {
                     (!report.technical_requirements.performance_and_reliability &&
                       report.technical_requirements.non_functional_requirements?.length > 0)) && (
                     <div>
-                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>Performance & Reliability</h3>
+                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.performance')}</h3>
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
                         {(
                           report.technical_requirements.performance_and_reliability ||
@@ -348,7 +350,7 @@ export default function ExecutionReportPage() {
 
                   {report.technical_requirements.security_requirements?.length > 0 && (
                     <div>
-                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>Security Requirements</h3>
+                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.security')}</h3>
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
                         {report.technical_requirements.security_requirements.map((s, i) => (
                           <li key={i}>{s.statement}</li>
@@ -359,7 +361,7 @@ export default function ExecutionReportPage() {
 
                   {report.technical_requirements.infrastructure_and_deployment?.length > 0 && (
                     <div>
-                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>Infrastructure & Deployment</h3>
+                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.infrastructure')}</h3>
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
                         {report.technical_requirements.infrastructure_and_deployment.map((inf, i) => (
                           <li key={i}>{inf.statement}</li>
@@ -372,7 +374,7 @@ export default function ExecutionReportPage() {
 
               {/* 5. Deliverables */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="5" title="Deliverables" count={report.deliverables.length} />
+                <SectionHeading number="5" title={t('report.s5')} count={report.deliverables.length} />
                 <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.45rem', fontSize: '1.02rem' }}>
                   {report.deliverables.map((d, i) => (
                     <li key={i} style={{ color: 'var(--text-primary)' }}>
@@ -385,7 +387,7 @@ export default function ExecutionReportPage() {
 
               {/* 6. Development Roadmap */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="6" title="Development Roadmap" count={report.development_tasks.length} />
+                <SectionHeading number="6" title={t('report.s6')} count={report.development_tasks.length} />
                 <div style={{ display: 'grid', gap: '0.85rem' }}>
                   {report.development_tasks.map((task) => (
                     <div
@@ -405,13 +407,13 @@ export default function ExecutionReportPage() {
                           <strong style={{ fontSize: '1.02rem', color: 'var(--text-primary)' }}>{task.title}</strong>
                           {task.priority && (
                             <span className={task.priority === 'High' ? 'badge badge-coral' : 'badge badge-neutral'}>
-                              {task.priority}
+                              {t(`priority.${task.priority}`) === `priority.${task.priority}` ? task.priority : t(`priority.${task.priority}`)}
                             </span>
                           )}
                         </div>
                         {task.dependencies?.length > 0 && (
                           <span className="font-mono" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                            Depends on: {task.dependencies.join(', ')}
+                            {t('report.dependsOn')}: {task.dependencies.join(', ')}
                           </span>
                         )}
                       </div>
@@ -428,11 +430,11 @@ export default function ExecutionReportPage() {
               {/* 7. Pending Client Decisions & Constraints */}
               <section style={{ display: 'grid', gap: '1.25rem' }}>
                 <div>
-                  <SectionHeading number="7" title="Pending Client Decisions" />
+                  <SectionHeading number="7" title={t('report.s7')} />
                   {(!report.unresolved_decisions.missing_decisions?.length &&
                     !report.unresolved_decisions.unanswered_questions?.length) ? (
                     <p style={{ margin: 0, color: 'var(--accent-teal)', fontWeight: 600 }}>
-                      All tracked client decisions have been confirmed.
+                      {t('report.noPending')}
                     </p>
                   ) : (
                     <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.45rem', fontSize: '1.02rem' }}>
@@ -452,7 +454,7 @@ export default function ExecutionReportPage() {
 
                 {report.dependencies_and_constraints?.length > 0 && (
                   <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--border-subtle)' }}>
-                    <h3 style={{ margin: '0 0 0.5rem', fontSize: '0.98rem' }}>Confirmed Constraints</h3>
+                    <h3 style={{ margin: '0 0 0.5rem', fontSize: '0.98rem' }}>{t('report.constraints')}</h3>
                     <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.35rem', color: 'var(--text-secondary)' }}>
                       {report.dependencies_and_constraints.map((c, i) => (
                         <li key={i}>{c.description}</li>
@@ -465,7 +467,7 @@ export default function ExecutionReportPage() {
                 <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--border-subtle)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <h3 style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                      Advisory AI Recommendations <span style={{ fontWeight: 500 }}>(Not Client-Confirmed)</span>
+                      {t('report.advisory')} <span style={{ fontWeight: 500 }}>({t('reanalysis.notConfirmed')})</span>
                     </h3>
                     <button
                       type="button"

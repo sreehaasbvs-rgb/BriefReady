@@ -1,6 +1,8 @@
 import { AlertCircle } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function ErrorBanner({ message, onRetry }) {
+  const { t } = useLanguage();
   if (!message) return null;
   return (
     <div
@@ -29,7 +31,7 @@ export function ErrorBanner({ message, onRetry }) {
           onClick={onRetry}
           style={{ padding: '0.35rem 0.85rem', fontSize: '0.8rem' }}
         >
-          Retry
+          {t('common.retry')}
         </button>
       )}
     </div>

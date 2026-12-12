@@ -15,6 +15,7 @@ import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PageTransition, editorialEase } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 const FIELD_TYPES = [
@@ -40,6 +41,7 @@ const priorityBadgeClass = (priority) =>
 
 export default function QuestionEditorPage() {
   const { projectId } = useParams();
+  const { t } = useLanguage();
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -223,10 +225,10 @@ export default function QuestionEditorPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
             <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--accent-primary)' }}>
-              FREELANCER CURATION
+              {t('questions.curationEyebrow')}
             </span>
             <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.4vw, 2.55rem)', margin: '0.3rem 0 0' }}>
-              Review & Approve Questions
+              {t('questions.title')}
             </h1>
           </div>
 
@@ -244,7 +246,7 @@ export default function QuestionEditorPage() {
                 </motion.span>
               )}
             </AnimatePresence>
-            <span className="badge badge-teal">{approvedCount} Approved</span>
+            <span className="badge badge-teal">{approvedCount} {t('questions.approvedCount')}</span>
             <button
               type="button"
               className="btn-secondary"
@@ -253,10 +255,10 @@ export default function QuestionEditorPage() {
               style={{ padding: '0.58rem 1rem', fontSize: '0.84rem', borderColor: 'var(--accent-teal-border)' }}
             >
               <CheckCheck size={15} color="var(--accent-teal)" />
-              {busyId === 'all' ? 'Approving...' : 'Approve All'}
+              {busyId === 'all' ? t('questions.approving') : t('questions.approveAll')}
             </button>
             <Link to={`/projects/${projectId}/form`} className="btn-primary">
-              Build Client Form
+              {t('questions.buildForm')}
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -271,7 +273,7 @@ export default function QuestionEditorPage() {
           style={{ padding: '1.35rem', marginBottom: '1.75rem' }}
         >
           <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: '0.75rem' }}>
-            Add Custom Clarification Question
+            {t('questions.addCustom')}
           </div>
           <div style={{ display: 'grid', gap: '0.75rem' }}>
             <input
@@ -279,7 +281,7 @@ export default function QuestionEditorPage() {
               className="input-field"
               value={newQuestionText}
               onChange={(e) => setNewQuestionText(e.target.value)}
-              placeholder="e.g., How would you like customers to receive updates?"
+              placeholder={t('questions.customPlaceholder')}
             />
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
               <select
@@ -289,8 +291,8 @@ export default function QuestionEditorPage() {
                 className="input-field"
                 style={{ width: '180px' }}
               >
-                {FIELD_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                {FIELD_TYPES.map((ft) => (
+                  <option key={ft} value={ft}>{t(`fieldType.${ft}`) === `fieldType.${ft}` ? ft : t(`fieldType.${ft}`)}</option>
                 ))}
               </select>
               <select
@@ -301,7 +303,7 @@ export default function QuestionEditorPage() {
                 style={{ width: '145px' }}
               >
                 {PRIORITIES.map((p) => (
-                  <option key={p} value={p}>{p} priority</option>
+                  <option key={p} value={p}>{t(`priority.${p}Priority`) === `priority.${p}Priority` ? `${p} priority` : t(`priority.${p}Priority`)}</option>
                 ))}
               </select>
               <input
@@ -309,12 +311,12 @@ export default function QuestionEditorPage() {
                 className="input-field"
                 value={newQuestionReason}
                 onChange={(e) => setNewQuestionReason(e.target.value)}
-                placeholder="Reason (optional)"
+                placeholder={t('questions.reasonPlaceholder')}
                 style={{ flex: 1, minWidth: '200px', fontSize: '0.88rem' }}
               />
               <button type="submit" className="btn-secondary" disabled={busyId === 'new'}>
                 <Plus size={15} />
-                Add Question
+                {t('questions.addBtn')}
               </button>
             </div>
             {(newQuestionType === 'Single choice' || newQuestionType === 'Multiple choice') && (
@@ -323,7 +325,7 @@ export default function QuestionEditorPage() {
                 className="input-field"
                 value={newOptionsText}
                 onChange={(e) => setNewOptionsText(e.target.value)}
-                placeholder="Comma-separated options (e.g., Email, SMS, WhatsApp, Not sure yet, Other)"
+                placeholder={t('questions.optionsPlaceholder')}
               />
             )}
           </div>
@@ -356,9 +358,13 @@ export default function QuestionEditorPage() {
                         <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                           Q#{q.id}
                         </span>
-                        <span className="badge badge-neutral">{q.field_type || 'Short text'}</span>
+                        <span className="badge badge-neutral">
+                          {t(`fieldType.${q.field_type || 'Short text'}`) === `fieldType.${q.field_type || 'Short text'}`
+                            ? (q.field_type || 'Short text')
+                            : t(`fieldType.${q.field_type || 'Short text'}`)}
+                        </span>
                         <span className={priorityBadgeClass(q.priority || 'Medium')}>
-                          {q.priority || 'Medium'} Priority
+                          {t(`priority.${q.priority || 'Medium'}Priority`)}
                         </span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -371,7 +377,7 @@ export default function QuestionEditorPage() {
                           style={{ width: 'auto', padding: '0.24rem 0.55rem', fontSize: '0.76rem' }}
                         >
                           {PRIORITIES.map((p) => (
-                            <option key={p} value={p}>{p}</option>
+                            <option key={p} value={p}>{t(`priority.${p}`)}</option>
                           ))}
                         </select>
                         <StatusBadge status={q.status} />
@@ -393,8 +399,8 @@ export default function QuestionEditorPage() {
                             className="input-field"
                             style={{ width: '180px' }}
                           >
-                            {FIELD_TYPES.map((t) => (
-                              <option key={t} value={t}>{t}</option>
+                            {FIELD_TYPES.map((ft) => (
+                              <option key={ft} value={ft}>{t(`fieldType.${ft}`) === `fieldType.${ft}` ? ft : t(`fieldType.${ft}`)}</option>
                             ))}
                           </select>
                           <select
@@ -404,7 +410,7 @@ export default function QuestionEditorPage() {
                             style={{ width: '145px' }}
                           >
                             {PRIORITIES.map((p) => (
-                              <option key={p} value={p}>{p} priority</option>
+                              <option key={p} value={p}>{t(`priority.${p}Priority`)}</option>
                             ))}
                           </select>
                           {(editingType === 'Single choice' || editingType === 'Multiple choice') && (
@@ -426,7 +432,7 @@ export default function QuestionEditorPage() {
                             onClick={() => handleSaveEdit(q.id)}
                             style={{ padding: '0.42rem 0.95rem', fontSize: '0.82rem' }}
                           >
-                            Save
+                            {t('common.save')}
                           </button>
                           <button
                             type="button"
@@ -434,7 +440,7 @@ export default function QuestionEditorPage() {
                             onClick={() => setEditingId(null)}
                             style={{ padding: '0.42rem 0.95rem', fontSize: '0.82rem' }}
                           >
-                            Cancel
+                            {t('common.cancel')}
                           </button>
                         </div>
                       </div>
@@ -456,7 +462,7 @@ export default function QuestionEditorPage() {
                     )}
 
                     <p style={{ margin: '0 0 1rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                      Reason: {q.reason}
+                      {t('common.reason')}: {q.reason}
                     </p>
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -468,7 +474,7 @@ export default function QuestionEditorPage() {
                         style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--accent-teal-border)' }}
                       >
                         <Check size={14} color="var(--accent-teal)" />
-                        Approve
+                        {t('questions.approve')}
                       </button>
 
                       <button
@@ -479,7 +485,7 @@ export default function QuestionEditorPage() {
                         style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem', borderColor: 'var(--accent-coral-border)' }}
                       >
                         <X size={14} color="var(--accent-coral)" />
-                        Reject
+                        {t('questions.reject')}
                       </button>
 
                       <button
@@ -496,7 +502,7 @@ export default function QuestionEditorPage() {
                         style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem' }}
                       >
                         <Edit3 size={13} />
-                        Edit
+                        {t('common.edit')}
                       </button>
 
                       <button
@@ -507,7 +513,7 @@ export default function QuestionEditorPage() {
                         style={{ padding: '0.38rem 0.85rem', fontSize: '0.8rem' }}
                       >
                         <Trash2 size={13} />
-                        Delete
+                        {t('common.delete')}
                       </button>
                     </div>
                   </motion.div>

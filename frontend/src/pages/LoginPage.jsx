@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { AuthShowcasePanel } from '../components/auth/AuthShowcasePanel';
+import { AuthLanguageBar } from '../components/auth/LanguageSelectorPopover';
 import { ErrorBanner } from '../components/common/ErrorBanner';
 import { MagneticButton, PageTransition } from '../components/motion/MotionPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
+  const { language, hasSelectedLanguage, t } = useLanguage();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,20 +31,25 @@ export default function LoginPage() {
     setError('');
     const trimmedEmail = loginEmail.trim();
     if (!trimmedEmail || !loginPassword) {
-      setError('Please enter both your email address and password.');
+      setError(t('auth.login.errMissing'));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError('Please enter a valid email address.');
+      setError(t('auth.login.errEmail'));
       return;
     }
 
     setSubmitting(true);
     try {
-      await login({ email: trimmedEmail, password: loginPassword, remember_me: rememberMe });
+      await login({
+        email: trimmedEmail,
+        password: loginPassword,
+        remember_me: rememberMe,
+        preferred_language: hasSelectedLanguage ? language : null,
+      });
       navigate(destination, { replace: true });
     } catch (err) {
-      setError(err?.message || 'Invalid email or password.');
+      setError(err?.message || t('auth.login.errInvalid'));
     } finally {
       setSubmitting(false);
     }
@@ -63,15 +71,17 @@ export default function LoginPage() {
 
         {/* Right Form Canvas (Warm Cream) */}
         <div className="auth-form-canvas">
+          <AuthLanguageBar />
+
           <div className="auth-form-card">
-            <span className="eyebrow-label" style={{ marginBottom: '0.55rem' }}>
-              FREELANCER WORKSPACE
+            <span className="eyebrow-label" style={{ marginBottom: '0.45rem' }}>
+              {t('auth.login.eyebrow')}
             </span>
-            <h1 className="font-display" style={{ fontSize: '1.9rem', letterSpacing: '-0.025em', margin: '0 0 0.4rem' }}>
-              Welcome back
+            <h1 className="font-display" style={{ fontSize: '1.85rem', letterSpacing: '-0.025em', margin: '0 0 0.35rem' }}>
+              {t('auth.login.title')}
             </h1>
-            <p style={{ margin: '0 0 1.65rem', color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.55 }}>
-              Log in to access your project briefs, clarifications, and execution specs.
+            <p style={{ margin: '0 0 1.5rem', color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.55 }}>
+              {t('auth.login.subtitle')}
             </p>
 
             <ErrorBanner message={error} />
@@ -79,7 +89,7 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1.15rem' }}>
               <div>
                 <label htmlFor="login-email" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                  Email address
+                  {t('auth.login.email')}
                 </label>
                 <input
                   id="login-email"
@@ -94,7 +104,7 @@ export default function LoginPage() {
 
               <div>
                 <label htmlFor="login-password" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                  Password
+                  {t('auth.login.password')}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
@@ -104,7 +114,7 @@ export default function LoginPage() {
                     className="input-field"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
+                    placeholder={t('auth.login.passwordPlaceholder')}
                     style={{ paddingRight: '2.6rem' }}
                   />
                   <button
@@ -136,12 +146,12 @@ export default function LoginPage() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   style={{ accentColor: 'var(--accent-teal)' }}
                 />
-                <span>Remember me for 30 days</span>
+                <span>{t('auth.login.remember')}</span>
               </label>
 
               <MagneticButton type="submit" className="btn-primary" disabled={submitting} style={{ width: '100%', minHeight: '46px' }}>
                 {submitting ? <Loader2 size={16} /> : null}
-                {submitting ? 'Logging in...' : 'Log in'}
+                {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
                 {!submitting && <ArrowRight size={15} />}
               </MagneticButton>
 
@@ -153,14 +163,14 @@ export default function LoginPage() {
                 style={{ width: '100%' }}
               >
                 {submitting ? <Loader2 size={16} /> : null}
-                Continue with Live Demo Account
+                {t('auth.login.demo')}
               </button>
             </form>
 
             <p style={{ margin: '1.5rem 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-              Don’t have an account?{' '}
+              {t('auth.login.noAccount')}{' '}
               <Link to="/signup" style={{ color: 'var(--accent-coral)', fontWeight: 600 }}>
-                Sign up
+                {t('auth.login.signupLink')}
               </Link>
             </p>
           </div>

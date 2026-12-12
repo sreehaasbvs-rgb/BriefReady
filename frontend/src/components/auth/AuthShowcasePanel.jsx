@@ -1,27 +1,29 @@
 import { Link } from 'react-router-dom';
 import { FileText, Layers, MessageSquare, SearchCheck, Sparkles } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { AuthBrandVisuals } from '../visuals/AmbientBackground';
 
 const CORE_HIGHLIGHTS = [
   {
     icon: Layers,
-    label: 'Extract project requirements',
+    key: 'auth.showcase.h1',
   },
   {
     icon: SearchCheck,
-    label: 'Verify requirements with source evidence',
+    key: 'auth.showcase.h2',
   },
   {
     icon: MessageSquare,
-    label: 'Identify gaps and clarify client expectations',
+    key: 'auth.showcase.h3',
   },
   {
     icon: FileText,
-    label: 'Generate development-ready reports',
+    key: 'auth.showcase.h4',
   },
 ];
 
 export function AuthShowcasePanel() {
+  const { t } = useLanguage();
   return (
     <div className="auth-brand-panel">
       <AuthBrandVisuals />
@@ -76,7 +78,7 @@ export function AuthShowcasePanel() {
           }}
         >
           <span style={{ width: 6, height: 6, borderRadius: '999px', background: '#E77B5B' }} />
-          AI-POWERED REQUIREMENT INTELLIGENCE
+          {t('auth.showcase.tag')}
         </div>
 
         <h2
@@ -89,8 +91,7 @@ export function AuthShowcasePanel() {
             color: '#FFFFFF',
           }}
         >
-          Turn unclear client briefs into{' '}
-          <span style={{ color: '#F5C5B6' }}>development-ready plans</span>.
+          {t('auth.showcase.heading')}
         </h2>
 
         <p
@@ -102,7 +103,7 @@ export function AuthShowcasePanel() {
             maxWidth: '46ch',
           }}
         >
-          Turn client conversations into clear requirements and actionable development plans.
+          {t('auth.showcase.sub')}
         </p>
 
         <div
@@ -113,7 +114,7 @@ export function AuthShowcasePanel() {
             const Icon = item.icon;
             return (
               <div
-                key={item.label}
+                key={item.key}
                 style={{
                   display: 'flex',
                   alignItems: 'flex-start',
@@ -145,7 +146,7 @@ export function AuthShowcasePanel() {
                     color: 'rgba(250, 248, 243, 0.92)',
                   }}
                 >
-                  {item.label}
+                  {t(item.key)}
                 </span>
               </div>
             );
@@ -157,7 +158,7 @@ export function AuthShowcasePanel() {
         className="font-mono"
         style={{ position: 'relative', zIndex: 1, fontSize: '0.72rem', opacity: 0.65 }}
       >
-        BriefReady · AI Requirement Intelligence
+        {t('auth.showcase.footer')}
       </div>
     </div>
   );

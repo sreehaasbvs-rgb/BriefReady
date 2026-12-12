@@ -120,17 +120,34 @@ def extract_requirements(preprocessed: dict[str, Any] | None) -> dict[str, Any]:
         }
 
     original_text = preprocessed.get("original_text", "")
-    sentences = preprocessed.get("sentences") or []
+    sentence_records = preprocessed.get("sentence_records")
+    if not sentence_records:
+        sentences = preprocessed.get("sentences") or []
+        sentence_records = [
+            {
+                "original_sentence": s,
+                "normalized_sentence": s,
+                "language": "en",
+                "is_translated": False,
+                "is_deferred": False,
+                "is_uncertain": False,
+                "normalization_note": None,
+            }
+            for s in sentences
+            if isinstance(s, str) and s.strip()
+        ]
 
-    requirements: list[dict[str, str]] = []
+    requirements: list[dict[str, Any]] = []
     seen_statements: set[str] = set()
     seen_token_sets: list[set[str]] = []
 
-    for sentence in sentences:
-        if not isinstance(sentence, str) or not sentence.strip():
+    for rec in sentence_records:
+        orig_sentence = str(rec.get("original_sentence") or "").strip()
+        norm_sentence = str(rec.get("normalized_sentence") or orig_sentence).strip()
+        if not orig_sentence or not norm_sentence:
             continue
 
-        for clause in _split_clauses(sentence):
+        for clause in _split_clauses(norm_sentence):
             dedup_key = _normalize_for_dedup(clause)
             if not dedup_key or dedup_key in seen_statements:
                 continue
@@ -142,13 +159,20 @@ def extract_requirements(preprocessed: dict[str, Any] | None) -> dict[str, Any]:
             if tokens:
                 seen_token_sets.append(tokens)
             req_id = f"REQ-{len(requirements) + 1:03d}"
-            requirements.append(
-                {
-                    "id": req_id,
-                    "statement": clause,
-                    "source_sentence": sentence,
-                }
-            )
+            req_item: dict[str, Any] = {
+                "id": req_id,
+                "statement": clause,
+                "source_sentence": orig_sentence,
+            }
+            if rec.get("is_translated"):
+                req_item["language"] = rec.get("language", "mixed")
+                req_item["is_translated"] = True
+                req_item["normalization_note"] = rec.get("normalization_note")
+            if rec.get("is_deferred"):
+                req_item["is_deferred"] = True
+            if rec.get("is_uncertain"):
+                req_item["is_uncertain"] = True
+            requirements.append(req_item)
 
     return {
         "original_text": original_text,
