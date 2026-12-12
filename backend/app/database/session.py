@@ -6,11 +6,17 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 DEFAULT_DATABASE_URL = "sqlite:///./briefready.db"
+VERCEL_SQLITE_URL = "sqlite:////tmp/briefready.db"
 
 
 def get_database_url() -> str:
-    """Return the configured database URL or the default local SQLite path."""
-    return os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
+    """Return the configured database URL or a writable local/Vercel SQLite path."""
+    configured = os.getenv("DATABASE_URL")
+    if configured:
+        return configured
+    if os.getenv("VERCEL"):
+        return VERCEL_SQLITE_URL
+    return DEFAULT_DATABASE_URL
 
 
 def create_db_engine(database_url: str | None = None) -> Engine:
