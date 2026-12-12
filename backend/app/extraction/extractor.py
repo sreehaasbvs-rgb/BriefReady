@@ -74,6 +74,26 @@ def _split_clauses(sentence: str) -> list[str]:
                             cleaned.append(f"{stem} {sub_clean}")
                     continue
 
+        # Split display/view object lists like "The Dashboard must display attendance, marks and timetable."
+        disp_match = re.match(
+            r"^(.*?\b(?:must|should|can|will)\s+(?:display|show|view))\s+(.+?)\.?$",
+            item,
+            re.IGNORECASE,
+        )
+        if disp_match and ("," in disp_match.group(2) or " and " in disp_match.group(2).lower()):
+            stem = disp_match.group(1).strip()
+            obj_text = disp_match.group(2).strip()
+            if not re.search(r"\b(?:email|sms|whatsapp|push)\b", obj_text, re.IGNORECASE):
+                obj_parts = [
+                    p.strip(" ,.")
+                    for p in re.split(r"\s*,\s*|\s+and\s+", obj_text, flags=re.IGNORECASE)
+                    if p.strip(" ,.")
+                ]
+                if len(obj_parts) > 1:
+                    for obj in obj_parts:
+                        cleaned.append(f"{stem} {obj}.")
+                    continue
+
         cleaned.append(item)
     return cleaned
 

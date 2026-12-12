@@ -1,7 +1,7 @@
 import re
 from typing import Any
 
-from app.nlp.multilingual import normalize_regional_sentence, split_chat_messages
+from app.nlp.multilingual import normalize_regional_clauses, split_chat_messages
 
 
 def _normalize_whitespace(text: str) -> str:
@@ -56,13 +56,13 @@ def preprocess_description(description: str) -> dict[str, Any]:
         orig_sent = rec["original_sentence"] or ""
         if not orig_sent:
             continue
-        norm = normalize_regional_sentence(orig_sent)
-        norm["speaker"] = rec.get("speaker")
-        sentence_records.append(norm)
-        lang = norm["language"]
-        if lang not in seen_langs:
-            seen_langs.add(lang)
-            detected_languages.append(lang)
+        for norm in normalize_regional_clauses(orig_sent):
+            norm["speaker"] = rec.get("speaker")
+            sentence_records.append(norm)
+            lang = norm["language"]
+            if lang not in seen_langs:
+                seen_langs.add(lang)
+                detected_languages.append(lang)
 
     return {
         "original_text": description,

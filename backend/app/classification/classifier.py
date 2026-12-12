@@ -22,7 +22,11 @@ _CONSTRAINT_PATTERN = re.compile(
 )
 
 _BUSINESS_PATTERN = re.compile(
-    r"\b(?:own\s+a\s+(?:small\s+)?(?:business|cafe|restaurant|shop|store|salon|studio|clinic|agency)|business\s+(?:website|model|goal|objective)|target\s+(?:audience|market|customers?)|revenue|monetization|pricing\s+model)\b",
+    r"\b(?:own\s+a\s+(?:small\s+)?(?:business|cafe|restaurant|shop|store|salon|studio|clinic|agency)|"
+    r"(?:need|want|looking\s+for|build|create)\s+a\s+(?:website|web\s*app|app|platform|portal|system)\s+for\s+(?:my|our|a|the)\s+"
+    r"(?:college|school|university|institute|academy|clinic|hospital|business|company|organization|organisation|agency|restaurant|cafe|store|shop|salon|studio)|"
+    r"(?:need|want|looking\s+for|build|create)\s+a\s+(?:college|school|university|clinic|hospital|ecommerce|e-?commerce|business|booking|portfolio)\s+(?:website|web\s*app|app|platform|portal|system)|"
+    r"business\s+(?:website|model|goal|objective)|target\s+(?:audience|market|customers?)|revenue|monetization|pricing\s+model)\b",
     re.IGNORECASE,
 )
 
@@ -101,7 +105,7 @@ def _classify_statement(statement: str, context: str = "") -> tuple[str, str]:
         )
 
     if not nfr_matches and re.search(
-        r"\b(?:must\s+(?:support|include|provide|allow|enable)|user\s+profile|user\s+accounts?)\b",
+        r"\b(?:must\s+(?:support|include|provide|allow|enable|have)|should\s+have|login\s+facility|separate\s+dashboard|notifications?\s+(?:feature|are\s+required|is\s+required)|user\s+profile|user\s+accounts?)\b",
         statement,
         re.IGNORECASE,
     ):
@@ -172,7 +176,12 @@ def classify_requirements(extracted: dict[str, Any] | None) -> dict[str, Any]:
         if not isinstance(statement, str) or not statement.strip():
             continue
 
-        if req.get("is_deferred"):
+        if req.get("is_deferred") and req.get("is_uncertain"):
+            category, reason = (
+                "Constraint",
+                "Specific details are undecided and pending client clarification.",
+            )
+        elif req.get("is_deferred"):
             category, reason = (
                 "Constraint",
                 "Deferred scope item; not confirmed for initial release.",

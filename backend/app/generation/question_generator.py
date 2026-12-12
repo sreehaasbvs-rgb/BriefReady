@@ -20,6 +20,8 @@ _HIGH_PRIORITY_CATEGORIES: set[str] = {
     "User roles and permissions",
     "Order fulfillment",
     "Timeline and scope",
+    "Dashboard access",
+    "Attendance workflow",
 }
 
 _LOW_PRIORITY_CATEGORIES: set[str] = {
@@ -127,6 +129,19 @@ def _build_requirement_question(
             ),
             "Long text",
             None,
+        )
+
+    if re.search(r"\bnotification\s+types?\b", clean_stmt, re.IGNORECASE):
+        return (
+            _ensure_question_mark("What types of notifications are required?"),
+            "Multiple choice",
+            [
+                "Attendance alerts",
+                "Marks updates",
+                "Timetable changes",
+                "Announcements",
+                "Other",
+            ],
         )
 
     if _TECH_JARGON_IN_STMT.search(clean_stmt):
@@ -310,11 +325,21 @@ def generate_clarification_questions(
                 continue
             if status != "Needs Review" and category != "Unclear":
                 continue
+            if item.get("is_deferred") and not item.get("is_uncertain"):
+                continue
 
             req_id = item.get("id") or None
             statement = item.get("statement", "")
             reason = item.get("explanation") or "Requirement needs clarification."
             if not isinstance(statement, str) or not statement.strip():
+                continue
+
+            is_pure_deferred = (
+                (bool(item.get("is_deferred")) and not bool(item.get("is_uncertain")))
+                or statement.strip().lower().startswith("deferred scope (not confirmed for initial release):")
+                or "deferred for later (not confirmed for initial scope)" in reason.lower()
+            )
+            if is_pure_deferred:
                 continue
 
             q_text, q_field_type, q_options = _build_requirement_question(statement, reason)
@@ -353,11 +378,57 @@ def generate_clarification_questions(
 
     # 3. Process missing information items
     if missing_info:
-        for item in missing_info.get("missing_information") or []:
-            if not isinstance(item, dict):
-                continue
+        orig_text_lower = str(missing_info.get("original_text") or "").lower()
+        has_upload_context = bool(
+            re.search(
+                r"\b(?:upload|files?|images?|photos?|videos?|assignments?|submissions?|documents?|pdfs?|attachments?)\b",
+                orig_text_lower,
+            )
+        )
+        has_catalog_pricing_context = bool(
+            re.search(
+                r"\b(?:prices?|pricing|menu|catalog|products?|store|shop|blog|portfolio|content)\b",
+                orig_text_lower,
+            )
+        )
+        has_order_context = bool(
+            re.search(r"\b(?:orders?|book|booking|reserve|appointments?|ecommerce|e-?commerce|store|shop)\b", orig_text_lower)
+        )
+        missing_items = [
+            item for item in (missing_info.get("missing_information") or []) if isinstance(item, dict)
+        ]
+        missing_cats = {item.get("category") for item in missing_items}
+        has_domain_data_model = bool(
+            missing_cats & {"Attendance workflow", "Marks access", "Student management"}
+        )
+
+        for item in missing_items:
             suggested_question = item.get("suggested_question", "")
             category = item.get("category") or None
+            # When a domain-specific Dashboard access question is present, it already
+            # covers who can access the portal/dashboard without asking a redundant generic question.
+            if category == "Authentication" and "Dashboard access" in missing_cats:
+                continue
+            if category == "User roles and permissions" and "Dashboard access" in missing_cats and "Student management" in missing_cats:
+                continue
+            # Avoid e-commerce order-update question when Notification types is present or no order/booking context exists
+            if category == "Notifications" and (
+                "Notification types" in missing_cats or not has_order_context
+            ):
+                continue
+            # Avoid generic file-upload question when domain-specific data workflows cover storage and no uploads were mentioned
+            if category == "Data storage" and has_domain_data_model and not has_upload_context:
+                continue
+            # Avoid e-commerce item/price CMS question when Student management covers admin updates and no catalog/content is present
+            if category == "Maintenance" and "Student management" in missing_cats and not has_catalog_pricing_context:
+                continue
+            # Avoid generic hosting/domain question during initial functional clarification for education portals
+            # when multiple domain-specific functional decisions are already queued and hosting wasn't mentioned.
+            if category == "Deployment" and has_domain_data_model and not re.search(r"\b(?:domain|hosting|deploy|server)\b", orig_text_lower):
+                continue
+            # Avoid generic simultaneous-user question for education portals unless traffic/scale/performance is mentioned
+            if category == "Performance" and has_domain_data_model and not re.search(r"\b(?:traffic|concurrent|simultaneous|scale|scalable|real-?time|fast|speed|performance)\b", orig_text_lower):
+                continue
             reason = item.get("reason") or "Important project detail is missing."
             if not isinstance(suggested_question, str) or not suggested_question.strip():
                 continue

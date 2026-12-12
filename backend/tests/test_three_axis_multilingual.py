@@ -494,4 +494,395 @@ def test_frontend_report_section_headings_localized_for_te_hi_ta_ur() -> None:
         assert combined_i18n.count(f"'{key}'") >= 5, f"Missing translations for {key} across all 5 languages"
 
 
+def test_college_tenglish_full_tamil_report_localization_and_consistency(
+    client: TestClient,
+) -> None:
+    headers = _signup_user(client, "clg_ta@example.com", preferred_language="en")
+    brief = (
+        "I need a website for my college. "
+        "Students ki login facility undali and each student should have a separate dashboard. "
+        "Dashboard lo attendance, marks and timetable display avvali. "
+        "Website mobile lo kuda properly work avvali. "
+        "Admin should be able to manage student details. "
+        "Payment gateway ippudu avasaram ledu, we can add it in the next phase. "
+        "Notifications feature kuda kavali, but notification types tarvatha decide cheddam."
+    )
+    analyze_resp = client.post(
+        "/api/v1/projects/analyze",
+        json={
+            "project_name": "CLG WEBSITE5",
+            "description": brief,
+            "input_language": "te-en",
+            "output_language": "ta",
+        },
+        headers=headers,
+    )
+    assert analyze_resp.status_code == 200
+    project_id = analyze_resp.json()["project_id"]
+
+    # Generate directly in Tamil -> output_language must be "ta"
+    gen_resp = client.post(
+        f"/api/v1/projects/{project_id}/report",
+        json={"project_name": "CLG WEBSITE5", "output_language": "ta"},
+        headers=headers,
+    )
+    assert gen_resp.status_code == 201
+    body = gen_resp.json()
+    assert body["output_language"] == "ta"
+    assert body["version"] == 1
+    rep = body["report"]
+
+    def _has_ta(text: str) -> bool:
+        return any("\u0b80" <= ch <= "\u0bff" for ch in text or "")
+
+    # 1. Overview fully localized in Tamil, no English boilerplate
+    summary = rep["project_overview"]["summary"]
+    assert _has_ta(summary)
+    assert "Confirmed scope covers" not in summary
+    assert "I need a website for my college." not in summary
+
+    # 2. Functional requirements & features localized naturally (no mixed "கணினி இல் Notifications feature")
+    for req in rep["functional_requirements"]:
+        assert _has_ta(req["statement"]), f"Untranslated statement: {req['statement']}"
+        assert "Notifications feature" not in req["statement"]
+        assert "கணினி இல்" not in req["statement"]
+        assert _has_ta(req["status"]), f"Untranslated status: {req['status']}"
+        # Evidence remains verbatim
+        assert req["evidence"], "Missing verbatim evidence"
+
+    # Deferred payment must not appear as confirmed functional requirement
+    assert not any("payment" in (r["evidence"] or "").lower() for r in rep["functional_requirements"])
+
+    for feat in rep["features_to_implement"]:
+        assert _has_ta(feat["feature"]), f"Untranslated feature: {feat['feature']}"
+        assert _has_ta(feat["source"]), f"Untranslated source: {feat['source']}"
+
+    # 3. Mobile responsiveness in UI/UX only, NOT duplicated into performance_and_reliability
+    ui_items = rep["ui_and_design_requirements"]
+    perf_items = rep["technical_requirements"]["performance_and_reliability"]
+    assert len(ui_items) >= 1
+    assert any(_has_ta(u["requirement"]) for u in ui_items)
+    assert not any("mobile" in p.lower() or "மொபைல்" in p for p in perf_items)
+
+    # 4. Deliverables, Roadmap, Constraints, Checklist, AI Recommendations localized
+    for d in rep["deliverables"]:
+        assert _has_ta(d["deliverable"])
+        assert _has_ta(d["scope"])
+    for t in rep["development_tasks"]:
+        assert _has_ta(t["title"])
+        assert _has_ta(t["description"])
+        assert _has_ta(t["priority"])
+        assert _has_ta(t["phase"])
+    for c in rep["dependencies_and_constraints"]:
+        assert _has_ta(c["type"])
+        assert _has_ta(c["description"])
+    for chk in rep["implementation_checklist"]:
+        assert _has_ta(chk["item"])
+    for rec in rep["ai_recommendations"]:
+        assert _has_ta(rec["label"])
+        assert _has_ta(rec["category"])
+        assert _has_ta(rec["recommendation"])
+    for m in rep["unresolved_decisions"]["missing_decisions"]:
+        assert _has_ta(m["category"])
+        assert _has_ta(m["description"])
+        if m.get("reason"):
+            assert _has_ta(m["reason"])
+
+    # 5. Refresh persistence without version bump
+    refresh = client.get(f"/api/v1/projects/{project_id}/report", headers=headers)
+    assert refresh.status_code == 200
+    assert refresh.json()["output_language"] == "ta"
+    assert refresh.json()["version"] == 1
+
+
+@pytest.mark.parametrize(
+    ("lang", "lo", "hi"),
+    [
+        ("hi", "\u0900", "\u097f"),
+        ("te", "\u0c00", "\u0c7f"),
+        ("ta", "\u0b80", "\u0bff"),
+        ("ur", "\u0600", "\u06ff"),
+    ],
+)
+def test_full_report_fields_localized_across_hi_te_ta_ur_including_phases_decisions_and_constraints(
+    client: TestClient,
+    lang: str,
+    lo: str,
+    hi: str,
+) -> None:
+    def _has_script(text: str) -> bool:
+        return any(lo <= ch <= hi for ch in text or "")
+
+    from app.nlp.localization import localize_report_dict
+
+    sample_report = {
+        "project_overview": {
+            "project_name": "CLG WEBSITE5",
+            "summary": "CLG WEBSITE5: I need a website for my college. Confirmed scope covers 4 core functional requirement(s). 1 decision(s) remain pending client confirmation.",
+            "business_context": ["I need a website for my college."],
+        },
+        "functional_requirements": [
+            {
+                "statement": "The system must support Notifications feature.",
+                "status": "Supported",
+                "evidence": "Notifications feature kuda kavali",
+                "client_clarification": "Attendance alerts, Marks updates",
+            }
+        ],
+        "features_to_implement": [
+            {
+                "feature": "The Dashboard must display attendance, marks, and timetable.",
+                "source": "Initial brief",
+                "evidence": "Dashboard lo attendance, marks and timetable display avvali.",
+            }
+        ],
+        "ui_and_design_requirements": [
+            {
+                "requirement": "The website must be mobile-responsive and work properly on mobile devices.",
+                "evidence": "Website mobile lo kuda properly work avvali.",
+            }
+        ],
+        "technical_requirements": {
+            "technologies": [],
+            "non_functional_requirements": [
+                {
+                    "statement": "Enforce data protection, encryption, and privacy safeguards for sensitive data.",
+                    "status": "Supported",
+                    "evidence": "Only academic information",
+                }
+            ],
+            "performance_and_reliability": [],
+            "security_requirements": [
+                {
+                    "statement": "Enforce data protection, encryption, and privacy safeguards for sensitive data.",
+                    "status": "Supported",
+                    "evidence": "Only academic information",
+                }
+            ],
+            "infrastructure_and_deployment": [],
+            "integrations_and_data": [],
+            "unspecified_technical_details": [],
+        },
+        "deliverables": [
+            {"deliverable": "Working Web Application", "scope": "Implements 4 confirmed functional requirement(s)"},
+            {"deliverable": "Responsive User Interface", "scope": "1 confirmed UI/UX and responsiveness specification(s)"},
+        ],
+        "development_tasks": [
+            {
+                "task_id": "T-01",
+                "phase": "Setup",
+                "priority": "High",
+                "title": "Project foundation and database",
+                "description": "Set up project structure, core data models, and environment configuration.",
+                "dependencies": [],
+                "order": 1,
+            },
+            {
+                "task_id": "T-02",
+                "phase": "Verification & Deployment",
+                "priority": "Normal",
+                "title": "Testing, security and deployment",
+                "description": "Verify non-functional/security requirements, run end-to-end tests, and deploy.",
+                "dependencies": ["T-01"],
+                "order": 2,
+            },
+        ],
+        "dependencies_and_constraints": [
+            {
+                "type": "Deferred Scope",
+                "description": "Deferred scope (pending decision): notification types (Attendance alerts, Marks updates)",
+                "evidence": "notification types tarvatha decide cheddam",
+            }
+        ],
+        "unresolved_decisions": {
+            "unanswered_questions": [
+                {
+                    "id": 1,
+                    "question": "What types of notifications are required?",
+                    "reason": "Notifications were requested, so specific event triggers need confirmation.",
+                    "related_category": "Notification types",
+                    "field_type": "Multiple choice",
+                    "priority": "Medium",
+                    "status": "Pending",
+                    "supporting_context": "Missing category: Notification types",
+                }
+            ],
+            "missing_decisions": [
+                {
+                    "id": 2,
+                    "category": "Notification types",
+                    "description": "Required notification types",
+                    "reason": "Notifications were requested, so specific event triggers need confirmation.",
+                    "suggested_question": "What types of notifications are required?",
+                }
+            ],
+        },
+        "ai_recommendations": [
+            {
+                "label": "AI Recommendation",
+                "is_client_confirmed": False,
+                "category": "Notification types",
+                "recommendation": "Clarify 'Notification types' (Required notification types) before finalizing implementation estimates.",
+            }
+        ],
+        "implementation_checklist": [
+            {"item": "Resolve 1 unanswered question(s) and 1 missing decision(s)", "completed": False},
+            {"item": "Build 4 confirmed functional requirement(s)", "completed": False},
+        ],
+    }
+
+    localized = localize_report_dict(sample_report, lang)
+
+    assert _has_script(localized["project_overview"]["summary"])
+    assert _has_script(localized["project_overview"]["business_context"][0])
+    assert _has_script(localized["functional_requirements"][0]["statement"])
+    assert _has_script(localized["functional_requirements"][0]["status"])
+    assert _has_script(localized["functional_requirements"][0]["client_clarification"])
+    assert localized["functional_requirements"][0]["evidence"] == "Notifications feature kuda kavali"
+    if lang == "ta":
+        assert "கணினி இல்" not in localized["functional_requirements"][0]["statement"]
+        assert localized["functional_requirements"][0]["statement"] == "அறிவிப்பு வசதி இருக்க வேண்டும்."
+    assert _has_script(localized["features_to_implement"][0]["feature"])
+    assert _has_script(localized["features_to_implement"][0]["source"])
+    assert _has_script(localized["technical_requirements"]["security_requirements"][0]["status"])
+    assert localized["technical_requirements"]["security_requirements"][0]["status"] != "Supported"
+    for t in localized["development_tasks"]:
+        assert _has_script(t["phase"])
+        assert _has_script(t["priority"])
+        assert _has_script(t["title"])
+        assert _has_script(t["description"])
+    assert _has_script(localized["dependencies_and_constraints"][0]["type"])
+    assert _has_script(localized["dependencies_and_constraints"][0]["description"])
+    q = localized["unresolved_decisions"]["unanswered_questions"][0]
+    assert _has_script(q["question"])
+    assert _has_script(q["reason"])
+    assert _has_script(q["related_category"])
+    assert _has_script(q["field_type"])
+    assert _has_script(q["priority"])
+    assert _has_script(q["status"])
+    assert _has_script(q["supporting_context"])
+    m = localized["unresolved_decisions"]["missing_decisions"][0]
+    assert _has_script(m["category"])
+    assert _has_script(m["description"])
+    assert _has_script(m["reason"])
+    assert _has_script(m["suggested_question"])
+    assert _has_script(localized["ai_recommendations"][0]["label"])
+    assert _has_script(localized["ai_recommendations"][0]["category"])
+    assert _has_script(localized["ai_recommendations"][0]["recommendation"])
+    for chk in localized["implementation_checklist"]:
+        assert _has_script(chk["item"])
+
+
+@pytest.mark.parametrize(
+    ("lang", "lo", "hi"),
+    [
+        ("en", "A", "z"),
+        ("hi", "\u0900", "\u097f"),
+        ("te", "\u0c00", "\u0c7f"),
+        ("ta", "\u0b80", "\u0bff"),
+        ("ur", "\u0600", "\u06ff"),
+    ],
+)
+def test_ai_recommendations_localized_across_all_five_output_languages(
+    lang: str,
+    lo: str,
+    hi: str,
+) -> None:
+    from app.nlp.localization import localize_report_dict
+
+    sample = {
+        "ai_recommendations": [
+            {
+                "label": "AI Recommendation",
+                "is_client_confirmed": False,
+                "category": "Dashboard access",
+                "recommendation": "Clarify 'Dashboard access' (Dashboard user roles) before finalizing estimates.",
+            },
+            {
+                "label": "AI Recommendation",
+                "is_client_confirmed": False,
+                "category": "Marks access",
+                "recommendation": "Clarify 'Marks access' (Marks viewing vs marksheet download) before finalizing implementation estimates.",
+            },
+            {
+                "label": "AI Recommendation",
+                "is_client_confirmed": False,
+                "category": "Planning",
+                "recommendation": "All tracked clarification areas were addressed; review confirmed requirements with the client before development.",
+            },
+        ]
+    }
+    localized = localize_report_dict(sample, lang)
+    for rec in localized["ai_recommendations"]:
+        assert any(lo <= ch <= hi for ch in rec["label"])
+        assert any(lo <= ch <= hi for ch in rec["category"])
+        assert any(lo <= ch <= hi for ch in rec["recommendation"])
+        if lang != "en":
+            assert "Clarify '" not in rec["recommendation"]
+            assert "before finalizing" not in rec["recommendation"]
+            assert "Dashboard user roles" not in rec["recommendation"]
+            assert "Marks viewing vs marksheet download" not in rec["recommendation"]
+
+
+@pytest.mark.parametrize(
+    ("lang", "lo", "hi"),
+    [
+        ("en", "A", "z"),
+        ("hi", "\u0900", "\u097f"),
+        ("te", "\u0c00", "\u0c7f"),
+        ("ta", "\u0b80", "\u0bff"),
+        ("ur", "\u0600", "\u06ff"),
+    ],
+)
+def test_missing_decision_reasons_localized_across_all_five_output_languages(
+    lang: str,
+    lo: str,
+    hi: str,
+) -> None:
+    from app.nlp.localization import localize_report_dict
+
+    sample = {
+        "unresolved_decisions": {
+            "unanswered_questions": [],
+            "missing_decisions": [
+                {
+                    "id": 1,
+                    "category": "Authentication",
+                    "description": "Website and account access",
+                    "reason": "We need to know who should be able to sign in or access different parts of the site.",
+                    "suggested_question": "Who should be able to access the website?",
+                },
+                {
+                    "id": 2,
+                    "category": "Security",
+                    "description": "Student information visibility and role permissions",
+                    "reason": "Clarifies which student academic and personal details faculty and admins can access.",
+                    "suggested_question": "What student information should be visible to faculty members and administrators?",
+                },
+                {
+                    "id": 3,
+                    "category": "Deployment",
+                    "description": "Domain and hosting readiness",
+                    "reason": "Knowing whether a domain or hosting account exists helps plan launch steps.",
+                    "suggested_question": "Do you already have a website domain or hosting account?",
+                },
+            ],
+        }
+    }
+    localized = localize_report_dict(sample, lang)
+    for m in localized["unresolved_decisions"]["missing_decisions"]:
+        assert any(lo <= ch <= hi for ch in m["category"])
+        assert any(lo <= ch <= hi for ch in m["description"])
+        assert any(lo <= ch <= hi for ch in m["reason"])
+        assert any(lo <= ch <= hi for ch in m["suggested_question"])
+        if lang != "en":
+            assert "We need to know" not in m["reason"]
+            assert "Clarifies which student" not in m["reason"]
+            assert "Knowing whether a domain" not in m["reason"]
+
+
+
+
+
+
 

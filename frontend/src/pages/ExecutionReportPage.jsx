@@ -138,6 +138,9 @@ export default function ExecutionReportPage() {
     try {
       const localized = await api.getReport(projectId, nextLang);
       setReportData(localized);
+      if (localized?.output_language) {
+        setOutputLanguage(localized.output_language);
+      }
     } catch (err) {
       setError(err.message || 'Failed to localize execution report.');
     } finally {
@@ -155,6 +158,9 @@ export default function ExecutionReportPage() {
         output_language: outputLanguage,
       });
       setReportData(res);
+      if (res?.output_language) {
+        setOutputLanguage(res.output_language);
+      }
     } catch (err) {
       setError(err.message || 'Failed to generate execution report.');
     } finally {
@@ -162,15 +168,25 @@ export default function ExecutionReportPage() {
     }
   };
 
-  const handleDownloadJson = () => {
+  const handleDownloadJson = async () => {
     if (!reportData) return;
-    const blob = new Blob([JSON.stringify(reportData, null, 2)], {
+    let payload = reportData;
+    if (payload.output_language !== outputLanguage) {
+      try {
+        payload = await api.getReport(projectId, outputLanguage);
+        setReportData(payload);
+      } catch (err) {
+        setError(err.message || 'Failed to export execution report.');
+        return;
+      }
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `briefready-project-${projectId}-report-v${reportData.version}.json`;
+    a.download = `briefready-project-${projectId}-report-v${payload.version}-${payload.output_language || outputLanguage}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -277,15 +293,30 @@ export default function ExecutionReportPage() {
               <p style={{ margin: '0 0 1.4rem', color: 'var(--text-secondary)', fontSize: '1.0625rem', lineHeight: 1.65 }}>
                 {t('report.emptyDesc')}
               </p>
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 <input
                   type="text"
                   className="input-field"
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
                   placeholder={t('workspace.projectName')}
-                  style={{ flex: 1, minWidth: '240px', fontSize: '1rem' }}
+                  style={{ flex: 1, minWidth: '220px', fontSize: '1rem' }}
                 />
+                <select
+                  id="report-initial-output-language"
+                  aria-label={t('report.outputLanguage')}
+                  value={outputLanguage}
+                  disabled={generating}
+                  onChange={(e) => handleOutputLanguageChange(e.target.value)}
+                  className="input-field"
+                  style={{ width: 'auto', padding: '0.58rem 0.8rem', fontSize: '0.9rem', borderColor: 'var(--accent-teal-border)' }}
+                >
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.nativeName} ({l.englishName})
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   className="btn-primary"

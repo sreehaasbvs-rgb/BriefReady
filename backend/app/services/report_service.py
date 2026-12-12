@@ -183,7 +183,8 @@ def _build_concise_overview(
     functional_count: int,
     ui_count: int,
     tech_count: int,
-    pending_count: int,
+    nfr_count: int = 0,
+    pending_count: int = 0,
 ) -> str:
     """Build a concise 1-2 sentence executive overview without repeating the full brief."""
     first_sentence = re.split(r"(?<=[.!?])\s+", original_description.strip())[0].strip()
@@ -197,6 +198,8 @@ def _build_concise_overview(
         scope_bits.append(f"{functional_count} core functional requirement(s)")
     if ui_count:
         scope_bits.append(f"{ui_count} UI/UX specification(s)")
+    if nfr_count:
+        scope_bits.append(f"{nfr_count} non-functional specification(s)")
     if tech_count:
         scope_bits.append(f"{tech_count} technical/infrastructure item(s)")
     if scope_bits:
@@ -329,8 +332,14 @@ def generate_execution_report(
             return
 
         if category == "Non-functional":
-            non_functional_reqs.append(entry)
-            _maybe_add_ui(stmt, entry["evidence"])
+            if _UI_DESIGN_PATTERN.search(stmt) and not re.search(
+                r"\b(?:uptime|latency|99(?:\.\d+)?%|response\s+time|load\s+time|throughput|scalable|concurrent|encrypt|https|ssl|tls|security)\b",
+                stmt,
+                re.IGNORECASE,
+            ):
+                _maybe_add_ui(stmt, entry["evidence"])
+            else:
+                non_functional_reqs.append(entry)
         elif category == "UI/UX":
             norm = stmt.strip().lower()
             if norm not in seen_ui:
@@ -498,7 +507,8 @@ def generate_execution_report(
             business_reqs=business_reqs,
             functional_count=len(active_functional),
             ui_count=len(ui_design_reqs),
-            tech_count=len(non_functional_reqs) + len(infrastructure_reqs) + len(explicit_techs),
+            tech_count=len(infrastructure_reqs) + len(explicit_techs) + len(technical_reqs) + len(explicit_integrations),
+            nfr_count=len(non_functional_reqs),
             pending_count=len(deduped_unanswered) + len(deduped_missing),
         ),
         "business_context": [b["statement"] for b in business_reqs],
@@ -702,7 +712,7 @@ def generate_execution_report(
         }
     )
 
-    # 8. Dependencies and Constraints (confirmed constraints only; pending decisions stay in section 9)
+    # 8. Dependencies and Constraints (distinguish confirmed constraints from deferred/excluded scope)
     dependencies_and_constraints: list[dict[str, str]] = []
     seen_constraints: set[str] = set()
     for r in constraint_reqs + functional_reqs + non_functional_reqs:
@@ -710,9 +720,16 @@ def generate_execution_report(
             norm_c = r["statement"].strip().lower()
             if norm_c not in seen_constraints:
                 seen_constraints.add(norm_c)
+                stmt_low = r["statement"].strip().lower()
+                if stmt_low.startswith("deferred scope"):
+                    con_type = "Deferred Scope"
+                elif stmt_low.startswith("out of scope") or r.get("is_excluded"):
+                    con_type = "Excluded Scope"
+                else:
+                    con_type = "Confirmed Constraint"
                 dependencies_and_constraints.append(
                     {
-                        "type": "Confirmed Constraint",
+                        "type": con_type,
                         "description": r["statement"],
                         "evidence": r["evidence"],
                     }
@@ -727,11 +744,11 @@ def generate_execution_report(
     # Actionable Checklist
     implementation_checklist = [
         {
-            "item": f"Resolve {len(unresolved_questions)} unanswered question(s) and {len(remaining_missing)} missing decision(s)",
-            "completed": len(unresolved_questions) == 0 and len(remaining_missing) == 0,
+            "item": f"Resolve {len(deduped_unanswered)} unanswered question(s) and {len(deduped_missing)} missing decision(s)",
+            "completed": len(deduped_unanswered) == 0 and len(deduped_missing) == 0,
         },
         {
-            "item": f"Build {len(functional_reqs)} confirmed functional requirement(s)",
+            "item": f"Build {len(active_functional)} confirmed functional requirement(s)",
             "completed": False,
         },
         {

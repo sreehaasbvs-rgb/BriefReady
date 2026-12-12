@@ -14,9 +14,99 @@ _DOMAIN_PATTERNS: dict[str, re.Pattern[str]] = {
         r"\b(?:web\s*app|application|platform|portal|dashboard|saas|booking|system|api|backend|hub|tracker|software|appointments?)\b",
         re.IGNORECASE,
     ),
+    "education": re.compile(
+        r"\b(?:college|school|university|campus|students?|faculty|attendance|marks|timetable|marksheets?|grades?|courses?)\b",
+        re.IGNORECASE,
+    ),
 }
 
 _ASPECT_RULES: list[dict[str, Any]] = [
+    {
+        "category": "Dashboard access",
+        "item": "Dashboard user roles",
+        "field_type": "Single choice",
+        "options": [
+            "Students only",
+            "Both students and faculty",
+            "Students, faculty, and admins",
+            "Not sure yet",
+            "Other",
+        ],
+        "relevance_domains": set(),
+        "relevance_pattern": re.compile(
+            r"\b(?:student|students|college|school|university|faculty)\b.*\b(?:dashboard|portal)\b|\b(?:dashboard|portal)\b.*\b(?:student|students|college|school|university|faculty)\b",
+            re.IGNORECASE,
+        ),
+        "specified_pattern": re.compile(r"\b(?:faculty\s+dashboard|teachers?\s+dashboard|only\s+students?)\b", re.IGNORECASE),
+        "reason": "Clarifies whether faculty members also need separate dashboards alongside students.",
+        "suggested_question": "Should the dashboard be available only to students, or should faculty members also have separate dashboards?",
+    },
+    {
+        "category": "Attendance workflow",
+        "item": "Attendance update responsibility",
+        "field_type": "Single choice",
+        "options": [
+            "Faculty members",
+            "Administrators",
+            "Automated system",
+            "Not sure yet",
+            "Other",
+        ],
+        "relevance_domains": set(),
+        "relevance_pattern": re.compile(r"\battendance\b", re.IGNORECASE),
+        "specified_pattern": re.compile(r"\b(?:faculty\s+(?:mark|update)|automated\s+attendance|biometric)\b", re.IGNORECASE),
+        "reason": "Knowing who records and updates attendance determines faculty/admin permissions.",
+        "suggested_question": "Who will update attendance: faculty members, administrators, or an automated system?",
+    },
+    {
+        "category": "Marks access",
+        "item": "Marks viewing vs marksheet download",
+        "field_type": "Single choice",
+        "options": [
+            "View marks only",
+            "View and download marksheets",
+            "Not sure yet",
+            "Other",
+        ],
+        "relevance_domains": set(),
+        "relevance_pattern": re.compile(r"\b(?:marks|grades|exam\s+results?)\b", re.IGNORECASE),
+        "specified_pattern": re.compile(r"\b(?:download\s+marksheet|pdf\s+marksheet|view\s+marks\s+only)\b", re.IGNORECASE),
+        "reason": "Clarifies whether PDF marksheet generation/download is required.",
+        "suggested_question": "Should students be able to view marks only, or also download their marksheets?",
+    },
+    {
+        "category": "Student management",
+        "item": "Admin student record permissions",
+        "field_type": "Single choice",
+        "options": [
+            "Add, edit, and delete",
+            "Add and edit only (no delete)",
+            "Not sure yet",
+            "Other",
+        ],
+        "relevance_domains": set(),
+        "relevance_pattern": re.compile(r"\bmanage\s+student\s+(?:details|records|profiles?)\b", re.IGNORECASE),
+        "specified_pattern": re.compile(r"\b(?:add,\s*edit,?\s*and\s*delete|crud|soft\s+delete)\b", re.IGNORECASE),
+        "reason": "Clarifies which student record operations administrators should have.",
+        "suggested_question": "Should administrators be able to add, edit, and delete student records?",
+    },
+    {
+        "category": "Notification types",
+        "item": "Required notification types",
+        "field_type": "Multiple choice",
+        "options": [
+            "Attendance alerts",
+            "Marks updates",
+            "Timetable changes",
+            "Announcements",
+            "Other",
+        ],
+        "relevance_domains": set(),
+        "relevance_pattern": re.compile(r"\bnotifications?\b", re.IGNORECASE),
+        "specified_pattern": re.compile(r"\b(?:attendance alerts?|marks updates?|timetable changes?|no notifications?)\b", re.IGNORECASE),
+        "reason": "Notifications were requested, so specific event triggers need confirmation.",
+        "suggested_question": "What types of notifications are required?",
+    },
     {
         "category": "Payment requirements",
         "item": "Customer payment methods",
@@ -182,7 +272,7 @@ _ASPECT_RULES: list[dict[str, Any]] = [
         ],
         "relevance_domains": {"webapp"},
         "relevance_pattern": re.compile(
-            r"\b(?:traffic|concurrent|scale|scalable|real-?time|fast|speed|dashboard|search|api)\b",
+            r"\b(?:traffic|concurrent|scale|scalable|real-?time|fast|speed|search|api)\b",
             re.IGNORECASE,
         ),
         "specified_pattern": re.compile(
@@ -333,6 +423,10 @@ def detect_missing_information(
         if category in seen_categories:
             continue
 
+        exclude_domains = rule.get("exclude_domains") or set()
+        if domains & exclude_domains:
+            continue
+
         is_relevant = bool(domains & rule["relevance_domains"]) or bool(
             rule["relevance_pattern"].search(combined_text)
         )
@@ -342,15 +436,42 @@ def detect_missing_information(
         if rule["specified_pattern"].search(combined_text):
             continue
 
+        # Education-specific Security / privacy tailoring & generic-overlap avoidance
+        item_name = rule["item"]
+        reason_text = rule["reason"]
+        suggested_q = rule["suggested_question"]
+        field_type = rule.get("field_type", "Short text")
+        options = rule.get("options")
+
+        if category == "Security" and "education" in domains:
+            item_name = "Student information visibility and role permissions"
+            reason_text = "Clarifies which student academic and personal details faculty and admins can access."
+            suggested_q = "What student information should be visible to faculty members and administrators?"
+            field_type = "Single choice"
+            options = [
+                "Only academic information",
+                "Academic and personal information",
+                "Different access permissions for different roles",
+                "Not sure yet",
+                "Other",
+            ]
+
+        decision_type = (
+            "technical_planning"
+            if category in {"Deployment", "Performance", "Integrations"}
+            else "missing_requirement"
+        )
+
         seen_categories.add(category)
         missing_items.append(
             {
-                "item": rule["item"],
+                "item": item_name,
                 "category": category,
-                "reason": rule["reason"],
-                "suggested_question": rule["suggested_question"],
-                "field_type": rule.get("field_type", "Short text"),
-                "options": rule.get("options"),
+                "decision_type": decision_type,
+                "reason": reason_text,
+                "suggested_question": suggested_q,
+                "field_type": field_type,
+                "options": options,
                 "supporting_context": safe_description,
             }
         )

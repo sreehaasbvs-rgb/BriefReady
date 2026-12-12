@@ -10,9 +10,10 @@ _CHAT_LINE_PREFIX_RE = re.compile(
 )
 
 _ENGLISH_ACTION_HINT_RE = re.compile(
-    r"\b(?:login|sign\s*up|register|payment|pay|checkout|order|menu|booking|book|profile|"
-    r"dashboard|admin|search|filter|notification|email|sms|whatsapp|upload|download|"
-    r"report|export|website|app|portal|page|feature|option|cart|chat|support|history|analytics|user|account)\b",
+    r"\b(?:login|sign\s*up|register|payment|pay|gateway|checkout|order|menu|booking|book|profile|"
+    r"dashboard|admin|search|filter|notification|notifications|email|sms|whatsapp|upload|download|"
+    r"report|export|website|app|portal|page|feature|facility|option|cart|chat|support|history|analytics|"
+    r"user|account|attendance|marks|timetable|schedule|student|students|college|details|mobile|responsive|types)\b",
     re.IGNORECASE,
 )
 
@@ -33,7 +34,7 @@ def _compile_phrase_re(phrases: tuple[str, ...]) -> re.Pattern[str] | None:
 
 _ALL_DEFER_PHRASES = tuple(
     p for spec in SCHEDULED_INDIAN_LANGUAGES for p in spec.defer_phrases
-) + ("not now", "phase 2", "in next phase")
+) + ("not now", "not required now", "not needed now", "phase 2", "in next phase", "in the next phase", "next phase")
 _ALL_NEGATE_PHRASES = tuple(
     p for spec in SCHEDULED_INDIAN_LANGUAGES for p in spec.negate_phrases
 )
@@ -240,25 +241,45 @@ def normalize_regional_sentence(
     has_uncertain_mod = bool(_UNCERTAIN_MODIFIER_RE and _UNCERTAIN_MODIFIER_RE.search(nfc_sentence))
 
     # 1. Deferred items across all 22 languages
-    if _DEFER_RE and _DEFER_RE.search(original):
+    if _DEFER_RE and _DEFER_RE.search(nfc_sentence):
         subject = _DEFER_RE.sub("", working)
         subject = re.sub(
-            r"\b(?:add|cheddam|chuddam|karenge|dekhenge|pannalam|madona|cheyyam|korbo|karu|karishu|later)\b",
+            r"\b(?:add|it|we|can|in|the|kuda|ippudu|cheddam|chuddam|karenge|dekhenge|pannalam|madona|cheyyam|korbo|karu|karishu|later|decide)\b",
             "",
             subject,
             flags=re.IGNORECASE,
         ).strip(" .,!?-।")
         if not subject:
             subject = "Unspecified feature"
+        is_pending_decision = bool(re.search(r"\b(?:decide|decided|types?)\b", nfc_sentence, re.IGNORECASE))
         return {
             "original_sentence": original,
-            "normalized_sentence": f"Deferred scope (not confirmed for initial release): {subject}.",
+            "normalized_sentence": (
+                f"Deferred scope (pending decision): {subject}."
+                if is_pending_decision
+                else f"Deferred scope (not confirmed for initial release): {subject}."
+            ),
             "language": lang,
             "language_name": profile["language_name"],
             "is_translated": True,
             "is_deferred": True,
-            "is_uncertain": False,
+            "is_uncertain": is_pending_decision,
             "normalization_note": f"Normalized from {profile['language_name']} message; client deferred this item for later.",
+        }
+
+    # 1b. Mobile responsiveness / cross-device workability in regional-English
+    if re.search(r"\bmobile\b", working, re.IGNORECASE) and re.search(
+        r"\b(?:work|properly|responsive|friendly)\b", working, re.IGNORECASE
+    ) and (_REQUIRE_RE and _REQUIRE_RE.search(working)):
+        return {
+            "original_sentence": original,
+            "normalized_sentence": "The website must be mobile-responsive and work properly on mobile devices.",
+            "language": lang,
+            "language_name": profile["language_name"],
+            "is_translated": True,
+            "is_deferred": False,
+            "is_uncertain": has_uncertain_mod,
+            "normalization_note": f"Normalized from {profile['language_name']} mobile responsiveness requirement.",
         }
 
     # 2. Explicit regional negation / exclusion scoped to detected language(s)
@@ -297,6 +318,21 @@ def normalize_regional_sentence(
     # 3. View / Display patterns
     if _VIEW_RE and _VIEW_RE.search(working):
         feature = _VIEW_RE.sub("", working).strip(" .,!?-।")
+        loc_match = _LOCATIVE_RE.search(feature) if _LOCATIVE_RE else None
+        if loc_match:
+            container = feature[: loc_match.start()].strip(" .,!?-")
+            items = feature[loc_match.end():].strip(" .,!?-")
+            if container and items and _ENGLISH_ACTION_HINT_RE.search(f"{container} {items}"):
+                return {
+                    "original_sentence": original,
+                    "normalized_sentence": f"The {container} must display {items}.",
+                    "language": lang,
+                    "language_name": profile["language_name"],
+                    "is_translated": True,
+                    "is_deferred": False,
+                    "is_uncertain": has_uncertain_mod,
+                    "normalization_note": f"Normalized from {profile['language_name']} display requirement.",
+                }
         if feature and _ENGLISH_ACTION_HINT_RE.search(feature):
             return {
                 "original_sentence": original,
@@ -327,14 +363,21 @@ def normalize_regional_sentence(
     # 5. Requirement / necessity patterns (container + locative + feature + require_phrase, or feature + require_phrase)
     if _REQUIRE_RE and _REQUIRE_RE.search(working):
         body = _REQUIRE_RE.sub("", working).strip(" .,!?-।")
+        body = re.sub(r"\bkuda\b", "", body, flags=re.IGNORECASE).strip(" .,!?-।")
+        body = re.sub(r"\s+", " ", body).strip()
         loc_match = _LOCATIVE_RE.search(body) if _LOCATIVE_RE else None
         if loc_match:
             container = body[: loc_match.start()].strip(" .,!?-")
             feature = body[loc_match.end():].strip(" .,!?-")
             if container and feature and _ENGLISH_ACTION_HINT_RE.search(f"{container} {feature}"):
+                prep_word = loc_match.group(0).strip().lower()
+                if prep_word == "ki":
+                    norm_text = f"{container} must have {feature}."
+                else:
+                    norm_text = f"The {container} must support {feature}."
                 return {
                     "original_sentence": original,
-                    "normalized_sentence": f"The {container} must support {feature}.",
+                    "normalized_sentence": norm_text,
                     "language": lang,
                     "language_name": profile["language_name"],
                     "is_translated": True,
@@ -380,3 +423,50 @@ def normalize_regional_sentence(
         "is_uncertain": True,
         "normalization_note": f"Detected {profile['language_name']} message with unclear phrasing; marked for review.",
     }
+
+
+def normalize_regional_clauses(sentence: str) -> list[dict[str, Any]]:
+    """Split a mixed-language sentence into independent clauses when safe while preserving
+    the full original sentence on every returned clause record.
+    """
+    original = sentence.strip()
+    if not original:
+        return []
+
+    # 1. Split contrast clauses like "Notifications feature kuda kavali, but notification types tarvatha decide cheddam."
+    # or English "Notifications are required, but notification types will be decided later."
+    but_parts = re.split(r",\s+but\s+", original, maxsplit=1, flags=re.IGNORECASE)
+    if len(but_parts) == 2 and (
+        (_REQUIRE_RE and _REQUIRE_RE.search(but_parts[0]))
+        or re.search(r"\b(?:required|needed|must|want|need)\b", but_parts[0], re.IGNORECASE)
+    ) and (
+        (_DEFER_RE and _DEFER_RE.search(but_parts[1]))
+        or re.search(r"\b(?:later|decided?|phase\s*2|next\s+phase)\b", but_parts[1], re.IGNORECASE)
+    ):
+        left = normalize_regional_sentence(but_parts[0])
+        right = normalize_regional_sentence(but_parts[1])
+        left["original_sentence"] = original
+        right["original_sentence"] = original
+        if re.search(r"\b(?:decide|decided|types?)\b", but_parts[1], re.IGNORECASE):
+            right["is_deferred"] = True
+            right["is_uncertain"] = True
+        return [left, right]
+
+    # 2. Split coordinated mixed clauses like "Students ki login facility undali and each student should have a separate dashboard."
+    and_parts = re.split(
+        r"\s+and\s+(?=(?:each|every|all|the|users?|students?|admins?|faculty|staff|customers?)\b[^.]*\b(?:should|must|can|will|need\s+to)\b)",
+        original,
+        maxsplit=1,
+        flags=re.IGNORECASE,
+    )
+    if len(and_parts) == 2 and detect_language_profile(and_parts[0])["language"] != "en":
+        left = normalize_regional_sentence(and_parts[0])
+        right = normalize_regional_sentence(and_parts[1])
+        left["original_sentence"] = original
+        right["original_sentence"] = original
+        right["is_translated"] = True
+        right["language"] = left["language"]
+        right["language_name"] = left["language_name"]
+        return [left, right]
+
+    return [normalize_regional_sentence(original)]

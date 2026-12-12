@@ -83,6 +83,12 @@ def _validate_single_requirement(
             "Supporting source sentence was not found in the original project description.",
         )
 
+    if is_deferred and is_uncertain:
+        return (
+            "Needs Review",
+            "Client indicated these specific details are undecided and require clarification.",
+        )
+
     if is_deferred:
         return (
             "Needs Review",
