@@ -13,6 +13,7 @@ from app.forms.response_service import get_project_form_responses
 from app.generation.question_generator import generate_clarification_questions
 from app.models.project import ClarificationQuestion, ReanalysisResult
 from app.nlp.multilingual import normalize_regional_sentence
+from app.nlp.reply_analysis import analyze_client_reply
 from app.schemas.project import PostClarificationReanalysisResponse
 
 _UNCLEAR_ANSWER_PATTERN = re.compile(
@@ -252,6 +253,8 @@ def run_post_clarification_reanalysis(
     req_tokens_by_id = {
         req.id: _content_tokens(req.requirement_text) for req in initial_requirements
     }
+    existing_req_texts = [req.requirement_text for req in initial_requirements]
+    all_raw_answers = [r.answer for r in responses]
 
     response_refs: list[dict[str, Any]] = []
     responses_by_req_id: dict[int, list[dict[str, Any]]] = {}
@@ -265,8 +268,17 @@ def run_post_clarification_reanalysis(
         orig_cq = cq_by_id.get(form_q.clarification_question_id)
         rel_req_id = orig_cq.related_requirement_id if orig_cq else None
 
+        reply_info = analyze_client_reply(
+            question_text=form_q.question_text,
+            raw_answer=resp.answer,
+            original_description=project.original_description,
+            existing_requirements=existing_req_texts,
+            prior_answers=[a for a in all_raw_answers if a != resp.answer],
+        )
+        reply_type = reply_info["reply_type"]
+
         # If not explicitly linked, check if this question+answer semantically elaborates an existing requirement
-        if rel_req_id is None and _is_substantive_answer(resp.answer):
+        if rel_req_id is None and reply_info["is_substantive"]:
             qa_tokens = _content_tokens(f"{form_q.question_text} {resp.answer}")
             best_req_id = None
             best_score = 0.0
@@ -287,25 +299,40 @@ def run_post_clarification_reanalysis(
             "question_text": form_q.question_text,
             "answer": resp.answer,
             "submitted_at": resp.submitted_at.isoformat(),
+            "reply_classification": reply_info,
         }
         response_refs.append(ref)
 
         if rel_req_id is not None:
             responses_by_req_id.setdefault(rel_req_id, []).append(ref)
 
-        if _is_substantive_answer(resp.answer):
+        if reply_type == "confirmed":
             substantive_answers.append(ref)
+        elif reply_type == "partial_approval":
+            approved_ref = dict(ref)
+            approved_ref["answer"] = reply_info.get("approved_part") or resp.answer
+            substantive_answers.append(approved_ref)
+            unresolved_answer_questions.append(
+                {
+                    "id": f"REQ-PARTIAL-{form_q.id}",
+                    "statement": f"{form_q.question_text} (follow up on remaining/excluded scope: {reply_info.get('excluded_part') or resp.answer})",
+                    "category": "Unclear",
+                    "source_sentence": form_q.question_text,
+                    "status": "Needs Review",
+                    "explanation": reply_info["explanation"],
+                    "reply_type": reply_type,
+                }
+            )
         else:
             unresolved_answer_questions.append(
                 {
                     "id": f"REQ-UNRES-{form_q.id}",
-                    "statement": form_q.question_text,
+                    "statement": f"{form_q.question_text} ({reply_type.replace('_', ' ')}: '{resp.answer}')",
                     "category": "Unclear",
                     "source_sentence": form_q.question_text,
                     "status": "Needs Review",
-                    "explanation": (
-                        f"Client response '{resp.answer}' did not resolve the question."
-                    ),
+                    "explanation": reply_info["explanation"],
+                    "reply_type": reply_type,
                 }
             )
 
@@ -327,9 +354,17 @@ def run_post_clarification_reanalysis(
     updated_requirements: list[dict[str, Any]] = []
     for req in initial_requirements:
         linked_refs = responses_by_req_id.get(req.id, [])
-        substantive_linked = [
-            r for r in linked_refs if _is_substantive_answer(r["answer"])
+        confirmed_linked = [
+            r
+            for r in linked_refs
+            if (r.get("reply_classification") or {}).get("reply_type") == "confirmed"
         ]
+        partial_linked = [
+            r
+            for r in linked_refs
+            if (r.get("reply_classification") or {}).get("reply_type") == "partial_approval"
+        ]
+        substantive_linked = confirmed_linked or partial_linked
 
         updated_category = req.category
         updated_status = req.validation_status
@@ -338,8 +373,8 @@ def run_post_clarification_reanalysis(
         if req.id in prior_status_by_req_id:
             updated_status, updated_category = prior_status_by_req_id[req.id]
 
-        if substantive_linked:
-            first_ref = substantive_linked[0]
+        if confirmed_linked:
+            first_ref = confirmed_linked[0]
             interpreted_stmt, interpreted_cat, _ = interpret_answer_in_context(
                 first_ref["question_text"],
                 first_ref["answer"],
@@ -348,12 +383,16 @@ def run_post_clarification_reanalysis(
             if updated_category == "Unclear" and interpreted_cat != "Unclear":
                 updated_category = interpreted_cat
             elif updated_category in {"Functional", "Non-functional"} and interpreted_cat in {"UI/UX", "Infrastructure", "Constraint"}:
-                # Only refine Unclear or when question is specifically UI/UX or Infrastructure
                 if req.category == "Unclear":
                     updated_category = interpreted_cat
             updated_status = "Confirmed"
             clarification_note = "; ".join(
-                dict.fromkeys(r["answer"].strip() for r in substantive_linked if r["answer"].strip())
+                dict.fromkeys(r["answer"].strip() for r in confirmed_linked if r["answer"].strip())
+            )
+        elif partial_linked:
+            updated_status = "Needs Review"
+            clarification_note = "; ".join(
+                dict.fromkeys(r["answer"].strip() for r in partial_linked if r["answer"].strip())
             )
         elif linked_refs and req.id not in prior_status_by_req_id:
             updated_status = "Needs Review"

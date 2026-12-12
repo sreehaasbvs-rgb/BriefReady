@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from typing import Any, Protocol
 
 from app.nlp.indian_languages import LANGUAGE_BY_CODE, SCHEDULED_INDIAN_LANGUAGES, LanguageSpec
@@ -6,11 +7,6 @@ from app.nlp.indian_languages import LANGUAGE_BY_CODE, SCHEDULED_INDIAN_LANGUAGE
 # Chat line prefixes like "[10:24] Client:", "Ramesh - ", "- "
 _CHAT_LINE_PREFIX_RE = re.compile(
     r"^\s*(?:\[\d{1,2}:\d{2}(?:\s*[AP]M)?\]\s*)?(?:[A-Za-z][A-Za-z0-9 _.-]{0,24}:\s+|[-*•]+\s+)"
-)
-
-_UNCERTAIN_MODIFIER_RE = re.compile(
-    r"\b(?:shayad|maybe|possibly|probably|pata\s+nahi|lagta\s+nahi|emo|teliyadu|theriyala|gotthilla|ariyilla|hoyto)\b",
-    re.IGNORECASE,
 )
 
 _ENGLISH_ACTION_HINT_RE = re.compile(
@@ -62,6 +58,18 @@ _SEND_RE = _compile_phrase_re(_ALL_SEND_PHRASES)
 _LOCATIVE_RE = _compile_phrase_re(_ALL_LOCATIVES)
 _ALL_ROMAN_MARKERS_RE = _compile_phrase_re(
     tuple(m for spec in SCHEDULED_INDIAN_LANGUAGES for m in spec.roman_markers)
+)
+_UNCERTAIN_MODIFIER_RE = _compile_phrase_re(
+    tuple(p for spec in SCHEDULED_INDIAN_LANGUAGES for p in spec.uncertain_markers)
+    + (
+        "maybe",
+        "possibly",
+        "probably",
+        "theriyala",
+        "gotthilla",
+        "ariyilla",
+        "hoyto",
+    )
 )
 
 
@@ -191,13 +199,13 @@ def split_chat_messages(raw_text: str) -> list[dict[str, str | None]]:
 
 
 def _apply_native_glosses(text: str, detected_codes: list[str]) -> str:
-    working = text
+    working = unicodedata.normalize("NFC", text)
     specs = [LANGUAGE_BY_CODE[c] for c in detected_codes if c in LANGUAGE_BY_CODE]
     if not specs:
         specs = list(SCHEDULED_INDIAN_LANGUAGES)
     for spec in specs:
         for src, tgt in spec.native_glossary:
-            working = working.replace(src, f" {tgt} ")
+            working = working.replace(unicodedata.normalize("NFC", src), f" {tgt} ")
     return re.sub(r"\s+", " ", working).strip()
 
 
@@ -210,9 +218,10 @@ def normalize_regional_sentence(
     Never mutates the original sentence; returns normalized English text alongside
     language metadata, deferral flags, and uncertainty status.
     """
-    profile = detect_language_profile(sentence)
-    lang = profile["language"]
     original = sentence.strip()
+    nfc_sentence = unicodedata.normalize("NFC", original)
+    profile = detect_language_profile(nfc_sentence)
+    lang = profile["language"]
 
     if lang == "en":
         is_deferred = bool(_DEFER_RE and _DEFER_RE.search(original))
@@ -227,8 +236,8 @@ def normalize_regional_sentence(
             "normalization_note": None,
         }
 
-    working = _apply_native_glosses(original, profile["detected_codes"])
-    has_uncertain_mod = bool(_UNCERTAIN_MODIFIER_RE.search(original))
+    working = _apply_native_glosses(nfc_sentence, profile["detected_codes"])
+    has_uncertain_mod = bool(_UNCERTAIN_MODIFIER_RE and _UNCERTAIN_MODIFIER_RE.search(nfc_sentence))
 
     # 1. Deferred items across all 22 languages
     if _DEFER_RE and _DEFER_RE.search(original):
@@ -263,7 +272,7 @@ def normalize_regional_sentence(
             )
         )
         subject = scoped_neg_re.sub("", working) if scoped_neg_re else working
-        subject = _UNCERTAIN_MODIFIER_RE.sub("", subject).strip(" .,!?-।")
+        subject = _UNCERTAIN_MODIFIER_RE.sub("", subject).strip(" .,!?-।") if _UNCERTAIN_MODIFIER_RE else subject.strip(" .,!?-।")
         if subject and _ENGLISH_ACTION_HINT_RE.search(subject):
             if re.search(r"\bmandatory\b", subject, re.IGNORECASE):
                 cleaned_subj = re.sub(r"\bmandatory\b", "", subject, flags=re.IGNORECASE).strip(" .,!?-।")

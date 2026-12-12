@@ -447,11 +447,12 @@ def generate_execution_report(
     explicit_techs = _extract_explicit_technologies(evidence_sources)
     explicit_integrations = _extract_explicit_integrations(evidence_sources)
 
-    # Deduplicate pending client decisions: remove already-answered questions and overlapping missing items
+    # Deduplicate pending client decisions: remove already-answered questions ONLY when unconditionally confirmed
     answered_q_texts = {
         ref["question_text"].strip().lower()
         for ref in (reanalysis.client_response_references if reanalysis is not None else [])
         if ref.get("answer")
+        and (ref.get("reply_classification") or {}).get("is_unconditional", True)
     }
     deduped_unanswered: list[dict[str, Any]] = []
     seen_pending_texts: set[str] = set()
