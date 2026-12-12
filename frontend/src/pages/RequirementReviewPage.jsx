@@ -176,11 +176,23 @@ export default function RequirementReviewPage() {
                         color: 'var(--text-secondary)',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--text-muted)', fontSize: '0.72rem', marginBottom: '0.25rem' }}>
-                        <Quote size={12} />
-                        <span className="font-mono">{t('requirements.evidence')}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem', color: 'var(--text-muted)', fontSize: '0.72rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <Quote size={12} />
+                          <span className="font-mono">{t('requirements.evidence')}</span>
+                        </span>
+                        {req.source_language && (
+                          <span className="badge badge-neutral" style={{ fontSize: '0.68rem' }}>
+                            {t('requirements.sourceLanguage')}: {req.source_language}
+                          </span>
+                        )}
                       </div>
                       <div>“{req.supporting_evidence}”</div>
+                      {req.normalized_text && req.normalized_text !== req.supporting_evidence && (
+                        <div style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: 'var(--text-primary)' }}>
+                          <strong>{t('requirements.normalizedMeaning')}:</strong> {req.normalized_text}
+                        </div>
+                      )}
                       <div style={{ marginTop: '0.35rem', color: 'var(--text-muted)', fontSize: '0.78rem' }}>
                         {req.validation_reason}
                       </div>

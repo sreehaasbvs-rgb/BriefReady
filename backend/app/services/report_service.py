@@ -233,15 +233,20 @@ def _extract_explicit_technologies(
     return found
 
 
-def _serialize_report(record: ExecutionReport) -> ExecutionReportResponse:
-    """Convert a persisted ExecutionReport ORM object into its Pydantic response."""
-    sections = ExecutionReportSections.model_validate(json.loads(record.report_json))
+def _serialize_report(
+    record: ExecutionReport, output_language: str = "en"
+) -> ExecutionReportResponse:
+    """Convert a persisted ExecutionReport ORM object into its localized Pydantic response."""
+    raw_sections = json.loads(record.report_json)
+    localized_dict = localize_report_dict(raw_sections, normalize_lang_code(output_language))
+    sections = ExecutionReportSections.model_validate(localized_dict)
     return ExecutionReportResponse(
         report_id=record.id,
         project_id=record.project_id,
         reanalysis_id=record.reanalysis_id,
         report_status=record.report_status,
         version=record.version,
+        output_language=normalize_lang_code(output_language),
         created_at=record.created_at,
         updated_at=record.updated_at,
         report=sections,
@@ -253,7 +258,7 @@ def generate_execution_report(
     project_id: int,
     project_name: str | None = None,
     regenerate: bool = False,
-    lang: str = "en",
+    lang: str | None = None,
 ) -> ExecutionReportResponse:
     """Generate and persist a concise, developer-focused project execution blueprint."""
     analysis_data = get_project_analysis_data(db, project_id)
@@ -347,7 +352,7 @@ def generate_execution_report(
         for req in reanalysis.updated_requirements:
             if req.get("validation_status") in {"Supported", "Confirmed"}:
                 clarification = req.get("client_clarification")
-                stmt = req["requirement_text"]
+                stmt = req.get("normalized_text") or req["requirement_text"]
                 if clarification and req.get("category") not in {"UI/UX", "Non-functional"}:
                     # Merge clarification context cleanly without creating a second requirement
                     stmt = f"{stmt.rstrip('.')} ({clarification})"
@@ -368,7 +373,9 @@ def generate_execution_report(
             # Skip items that already elaborated an existing requirement in updated_requirements
             if conf.get("is_elaboration") or conf.get("related_requirement_id") is not None:
                 continue
-            actionable_stmt, is_excluded = _to_actionable_requirement(conf["statement"])
+            actionable_stmt, is_excluded = _to_actionable_requirement(
+                conf.get("normalized_statement") or conf["statement"]
+            )
             entry = {
                 "statement": actionable_stmt,
                 "status": conf["status"],
@@ -405,7 +412,7 @@ def generate_execution_report(
         for req in initial_requirements:
             if req.validation_status == "Supported":
                 entry = {
-                    "statement": req.requirement_text,
+                    "statement": getattr(req, "normalized_text", None) or req.requirement_text,
                     "status": req.validation_status,
                     "evidence": req.supporting_evidence,
                     "client_clarification": None,
@@ -557,7 +564,14 @@ def generate_execution_report(
                 "scope": f"{len(integration_and_data)} confirmed payment/integration module(s)",
             }
         )
-    if any(re.search(r"\b(?:admin|dashboard|manage|update)\b", r["statement"], re.IGNORECASE) for r in active_functional):
+    if any(
+        re.search(
+            r"\b(?:admin\s+dashboard|admin\s+panel|admin\s+interface|content\s+management|cms|self-service\s+(?:updates?|management)|update\s+(?:menu|items?|prices?|catalog|content)|manage\s+(?:menu|items?|prices?|catalog|schedules?|orders?))\b",
+            r["statement"],
+            re.IGNORECASE,
+        )
+        for r in active_functional
+    ):
         deliverables.append(
             {
                 "deliverable": "Admin & Content Management Interface",
@@ -744,10 +758,12 @@ def generate_execution_report(
         implementation_checklist=implementation_checklist,
     )
 
-    localized_sections_dict = localize_report_dict(
-        sections.model_dump(), normalize_lang_code(lang)
+    target_lang = normalize_lang_code(
+        lang or getattr(project, "output_language", "en") or "en"
     )
-    sections = ExecutionReportSections.model_validate(localized_sections_dict)
+    if lang:
+        project.output_language = target_lang
+    # Store canonical English report_json so language switching is lossless and never mutates underlying scope
     serialized_json = sections.model_dump_json()
 
     try:
@@ -775,19 +791,31 @@ def generate_execution_report(
         db.rollback()
         raise RuntimeError("Failed to persist project execution report.") from exc
 
-    return _serialize_report(record)
+    return _serialize_report(record, output_language=target_lang)
 
 
-def get_project_report(db: Session, project_id: int) -> ExecutionReportResponse:
-    """Retrieve the persisted execution report for a project."""
+def get_project_report(
+    db: Session,
+    project_id: int,
+    lang: str | None = None,
+) -> ExecutionReportResponse:
+    """Retrieve the persisted execution report, optionally localized to a target output language."""
     analysis_data = get_project_analysis_data(db, project_id)
     if analysis_data is None:
         raise LookupError(f"Project with ID {project_id} was not found.")
 
+    project = analysis_data["project"]
     record = db.scalars(
         select(ExecutionReport).where(ExecutionReport.project_id == project_id)
     ).first()
     if record is None:
         raise LookupError(f"No execution report found for project {project_id}.")
 
-    return _serialize_report(record)
+    target_lang = normalize_lang_code(
+        lang or getattr(project, "output_language", "en") or "en"
+    )
+    if lang and getattr(project, "output_language", "en") != target_lang:
+        project.output_language = target_lang
+        db.commit()
+
+    return _serialize_report(record, output_language=target_lang)

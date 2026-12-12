@@ -138,6 +138,12 @@ export const APP_TRANSLATIONS = {
     'workspace.recentTitle': 'YOUR RECENT PROJECTS',
     'workspace.loadingRecent': 'Loading your projects...',
     'workspace.emptyRecent': 'No saved projects yet. Analyze your first brief above.',
+    'workspace.inputLanguage': 'Client Input Language',
+    'workspace.outputLanguage': 'Output Language',
+    'workspace.autoDetect': 'Auto-detect (per message)',
+    'requirements.sourceLanguage': 'Detected Language',
+    'requirements.normalizedMeaning': 'Normalized Interpretation',
+    'report.outputLanguage': 'Report Language',
 
     'analysis.title': 'Project Analysis Summary',
     'analysis.subtitle': 'Structured requirements extracted from the original client brief with source evidence and gap detection.',
@@ -244,6 +250,10 @@ export const APP_TRANSLATIONS = {
     'report.dependsOn': 'Depends on',
     'report.noneSpecified': 'None specified yet.',
     'report.noPending': 'All critical client decisions have been confirmed.',
+    'report.item': 'item',
+    'report.items': 'items',
+    'report.show': 'Show',
+    'report.hide': 'Hide',
   },
 
   hi: {
@@ -381,6 +391,12 @@ export const APP_TRANSLATIONS = {
     'workspace.recentTitle': 'आपके हालिया प्रोजेक्ट्स',
     'workspace.loadingRecent': 'आपके प्रोजेक्ट लोड हो रहे हैं...',
     'workspace.emptyRecent': 'अभी कोई प्रोजेक्ट नहीं है। ऊपर अपना पहला ब्रीफ विश्लेषित करें।',
+    'workspace.inputLanguage': 'क्लाइंट इनपुट भाषा',
+    'workspace.outputLanguage': 'आउटपुट भाषा',
+    'workspace.autoDetect': 'स्वतः पहचानें (प्रति संदेश)',
+    'requirements.sourceLanguage': 'पहचानी गई भाषा',
+    'requirements.normalizedMeaning': 'सामान्यीकृत अर्थ',
+    'report.outputLanguage': 'रिपोर्ट भाषा',
 
     'analysis.title': 'प्रोजेक्ट विश्लेषण सारांश',
     'analysis.subtitle': 'मूल क्लाइंट ब्रीफ से निकाली गई आवश्यकताएं, स्रोत साक्ष्य और कमियों की पहचान।',
@@ -487,6 +503,10 @@ export const APP_TRANSLATIONS = {
     'report.dependsOn': 'निर्भरता',
     'report.noneSpecified': 'अभी कुछ निर्दिष्ट नहीं है।',
     'report.noPending': 'सभी महत्वपूर्ण क्लाइंट निर्णयों की पुष्टि हो चुकी है।',
+    'report.item': 'आइटम',
+    'report.items': 'आइटम',
+    'report.show': 'दिखाएं',
+    'report.hide': 'छुपाएं',
   },
 
   te: {
@@ -624,6 +644,12 @@ export const APP_TRANSLATIONS = {
     'workspace.recentTitle': 'మీ ఇటీవలి ప్రాజెక్టులు',
     'workspace.loadingRecent': 'మీ ప్రాజెక్టులు లోడ్ అవుతున్నాయి...',
     'workspace.emptyRecent': 'ఇంకా ప్రాజెక్టులు లేవు. పైన మీ మొదటి బ్రీఫ్‌ను విశ్లేషించండి.',
+    'workspace.inputLanguage': 'క్లయింట్ ఇన్‌పుట్ భాష',
+    'workspace.outputLanguage': 'అవుట్‌పుట్ భాష',
+    'workspace.autoDetect': 'స్వయంచాలకంగా గుర్తించు (ప్రతి మెసేజ్)',
+    'requirements.sourceLanguage': 'గుర్తించిన భాష',
+    'requirements.normalizedMeaning': 'సాధారణీకరించిన అర్థం',
+    'report.outputLanguage': 'రిపోర్ట్ భాష',
 
     'analysis.title': 'ప్రాజెక్ట్ విశ్లేషణ సారాంశం',
     'analysis.subtitle': 'మూల సాక్ష్యం మరియు లోపాల గుర్తింపుతో క్లయింట్ బ్రీఫ్ నుండి తీసిన అవసరాలు.',
@@ -730,6 +756,10 @@ export const APP_TRANSLATIONS = {
     'report.dependsOn': 'ఆధారితం',
     'report.noneSpecified': 'ఇంకా ఏదీ పేర్కొనబడలేదు.',
     'report.noPending': 'అన్ని ముఖ్యమైన క్లయింట్ నిర్ణయాలు నిర్ధారించబడ్డాయి.',
+    'report.item': 'అంశం',
+    'report.items': 'అంశాలు',
+    'report.show': 'చూపించు',
+    'report.hide': 'దాచు',
   },
 
   ta: {
@@ -879,6 +909,12 @@ export const APP_TRANSLATIONS = {
     'workspace.recentTitle': 'உங்கள் சமீபத்திய திட்டங்கள்',
     'workspace.loadingRecent': 'உங்கள் திட்டங்கள் ஏற்றப்படுகின்றன...',
     'workspace.emptyRecent': 'சேமித்த திட்டங்கள் இன்னும் இல்லை.',
+    'workspace.inputLanguage': 'வாடிக்கையாளர் உள்ளீட்டு மொழி',
+    'workspace.outputLanguage': 'வெளியீட்டு மொழி',
+    'workspace.autoDetect': 'தானாக கண்டறி (செய்தி வாரியாக)',
+    'requirements.sourceLanguage': 'கண்டறியப்பட்ட மொழி',
+    'requirements.normalizedMeaning': 'இயல்பாக்கப்பட்ட பொருள்',
+    'report.outputLanguage': 'அறிக்கை மொழி',
 
     'analysis.eyebrow': 'பகுப்பாய்வு சுருக்கம்',
     'analysis.title': 'திட்ட பகுப்பாய்வு சுருக்கம்',
@@ -1016,6 +1052,10 @@ export const APP_TRANSLATIONS = {
     'report.dependsOn': 'சார்ந்துள்ளது',
     'report.noneSpecified': 'இன்னும் குறிப்பிடப்படவில்லை.',
     'report.noPending': 'அனைத்து முக்கிய முடிவுகளும் உறுதிப்படுத்தப்பட்டுள்ளன.',
+    'report.item': 'உருப்படி',
+    'report.items': 'உருப்படிகள்',
+    'report.show': 'காட்டு',
+    'report.hide': 'மறை',
   },
 
   ur: {
@@ -1153,6 +1193,12 @@ export const APP_TRANSLATIONS = {
     'workspace.recentTitle': 'آپ کے حالیہ پروجیکٹس',
     'workspace.loadingRecent': 'آپ کے پروجیکٹس لوڈ ہو رہے ہیں...',
     'workspace.emptyRecent': 'ابھی کوئی پروجیکٹ محفوظ نہیں ہے۔',
+    'workspace.inputLanguage': 'کلائنٹ ان پٹ زبان',
+    'workspace.outputLanguage': 'آؤٹ پٹ زبان',
+    'workspace.autoDetect': 'خودکار شناخت (فی پیغام)',
+    'requirements.sourceLanguage': 'شناخت شدہ زبان',
+    'requirements.normalizedMeaning': 'معیاری مفہوم',
+    'report.outputLanguage': 'رپورٹ کی زبان',
 
     'analysis.title': 'پروجیکٹ تجزیہ کا خلاصہ',
     'analysis.subtitle': 'اصل ثبوت اور کمیوں کی نشاندہی کے ساتھ کلائنٹ بریف سے اخذ کردہ تقاضے۔',
@@ -1259,5 +1305,9 @@ export const APP_TRANSLATIONS = {
     'report.dependsOn': 'منحصر ہے',
     'report.noneSpecified': 'ابھی کچھ متعین نہیں ہے۔',
     'report.noPending': 'تمام اہم کلائنٹ فیصلوں کی تصدیق ہو چکی ہے۔',
+    'report.item': 'آئٹم',
+    'report.items': 'آئٹمز',
+    'report.show': 'دکھائیں',
+    'report.hide': 'چھپائیں',
   },
 };

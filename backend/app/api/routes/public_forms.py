@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.forms.link_service import get_public_form_by_token
 from app.forms.response_service import submit_public_form_responses
 from app.generation.question_generator import PRIORITY_RANK
+from app.nlp.localization import localize_question_text, normalize_lang_code
 from app.schemas.project import (
     PublicClarificationFormResponse,
     PublicFormQuestionResponse,
@@ -21,6 +22,7 @@ router = APIRouter(tags=["public-forms"])
 )
 def access_public_form(
     token: str,
+    lang: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> PublicClarificationFormResponse:
     """Publicly retrieve a clarification form using its unique shareable token."""
@@ -41,13 +43,18 @@ def access_public_form(
         form.form_questions,
         key=lambda q: (PRIORITY_RANK.get(getattr(q, "priority", "Medium"), 1), q.display_order, q.id),
     )
+    target_lang = normalize_lang_code(lang) if lang else None
     return PublicClarificationFormResponse(
         title=form.title,
         introduction=form.introduction,
         questions=[
             PublicFormQuestionResponse(
                 question_id=q.id,
-                question_text=q.question_text,
+                question_text=(
+                    localize_question_text(q.question_text, target_lang)
+                    if target_lang
+                    else q.question_text
+                ),
                 field_type=q.field_type,
                 options=q.options,
                 priority=getattr(q, "priority", "Medium"),

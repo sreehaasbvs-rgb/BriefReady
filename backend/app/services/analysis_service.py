@@ -18,7 +18,12 @@ from app.models.project import (
     Project,
     Requirement,
 )
-from app.nlp.localization import localize_question_text, normalize_lang_code
+from app.nlp.localization import (
+    localize_question_text,
+    localize_requirement_statement,
+    localize_validation_reason,
+    normalize_lang_code,
+)
 from app.nlp.preprocessing import preprocess_description
 from app.schemas.project import (
     ClarificationQuestionResponse,
@@ -34,6 +39,7 @@ def run_initial_analysis(
     user_id: int | None = None,
     project_name: str | None = None,
     lang: str = "en",
+    input_language: str = "auto",
 ) -> ProjectAnalysisPipelineResponse:
     """Execute the full initial NLP analysis pipeline and persist results atomically."""
     if not isinstance(description, str) or not description.strip():
@@ -58,31 +64,54 @@ def run_initial_analysis(
             single_line = " ".join(description.strip().split())
             cleaned_name = single_line[:60] + ("..." if len(single_line) > 60 else "")
 
+        target_lang = normalize_lang_code(lang)
+        norm_input_lang = (
+            "auto"
+            if not input_language or input_language.strip().lower() == "auto"
+            else normalize_lang_code(input_language)
+        )
         project = Project(
             name=cleaned_name,
             original_description=description,
             user_id=user_id,
+            input_language=norm_input_lang,
+            output_language=target_lang,
         )
         db.add(project)
         db.flush()
 
+        extracted_lang_by_stmt = {
+            str(r.get("statement") or "").strip(): str(r.get("language") or "en")
+            for r in (extracted.get("requirements") or [])
+        }
         seen_req_texts: set[str] = set()
         req_id_map: dict[str, int] = {}
-        saved_requirements: list[Requirement] = []
+        saved_requirements: list[tuple[str, Requirement]] = []
 
         for item in validated.get("validated_requirements") or []:
-            text = str(item.get("statement") or "").strip()
-            if not text or text.lower() in seen_req_texts:
+            raw_stmt = str(item.get("statement") or "").strip()
+            if not raw_stmt or raw_stmt.lower() in seen_req_texts:
                 continue
-            seen_req_texts.add(text.lower())
+            seen_req_texts.add(raw_stmt.lower())
+
+            source_lang = extracted_lang_by_stmt.get(
+                raw_stmt,
+                "en" if norm_input_lang == "auto" else norm_input_lang,
+            )
+            display_stmt = localize_requirement_statement(raw_stmt, target_lang)
+            reason_text = localize_validation_reason(
+                str(item.get("explanation") or ""), target_lang
+            )
 
             req_record = Requirement(
                 project_id=project.id,
-                requirement_text=text,
+                requirement_text=display_stmt,
                 category=str(item.get("category") or "Unclear"),
                 validation_status=str(item.get("status") or "Needs Review"),
                 supporting_evidence=str(item.get("source_sentence") or ""),
-                validation_reason=str(item.get("explanation") or ""),
+                validation_reason=reason_text,
+                source_language=source_lang,
+                normalized_text=raw_stmt,
             )
             db.add(req_record)
             saved_requirements.append((str(item.get("id") or ""), req_record))
@@ -117,7 +146,6 @@ def run_initial_analysis(
 
         seen_questions: set[str] = set()
         saved_questions: list[ClarificationQuestion] = []
-        target_lang = normalize_lang_code(lang)
         for item in generated_questions.get("questions") or []:
             q_text = str(item.get("question") or "").strip()
             if not q_text or q_text.lower() in seen_questions:
@@ -172,4 +200,6 @@ def run_initial_analysis(
             ClarificationQuestionResponse.model_validate(q) for q in saved_questions
         ],
         analysis_status="completed",
+        input_language=project.input_language,
+        output_language=project.output_language,
     )

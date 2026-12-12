@@ -12,6 +12,7 @@ from app.extraction.missing_info import detect_missing_information
 from app.forms.response_service import get_project_form_responses
 from app.generation.question_generator import generate_clarification_questions
 from app.models.project import ClarificationQuestion, ReanalysisResult
+from app.nlp.localization import localize_requirement_statement, normalize_lang_code
 from app.nlp.multilingual import normalize_regional_sentence
 from app.nlp.reply_analysis import analyze_client_reply
 from app.schemas.project import PostClarificationReanalysisResponse
@@ -406,11 +407,14 @@ def run_post_clarification_reanalysis(
                 "validation_status": updated_status,
                 "supporting_evidence": req.supporting_evidence,
                 "validation_reason": req.validation_reason,
+                "source_language": getattr(req, "source_language", None),
+                "normalized_text": getattr(req, "normalized_text", None),
                 "client_clarification": clarification_note,
             }
         )
 
     # 2. Identify newly confirmed requirements from substantive client answers
+    target_lang = normalize_lang_code(getattr(project, "output_language", "en"))
     newly_confirmed_requirements: list[dict[str, Any]] = []
     seen_confirmed_statements: set[str] = set()
 
@@ -428,7 +432,9 @@ def run_post_clarification_reanalysis(
         newly_confirmed_requirements.append(
             {
                 "id": f"CONF-{idx:03d}",
-                "statement": actionable_stmt,
+                "statement": localize_requirement_statement(actionable_stmt, target_lang),
+                "normalized_statement": actionable_stmt,
+                "output_language": target_lang,
                 "category": category,
                 "status": "Confirmed by Client",
                 "is_client_confirmed": True,

@@ -6,6 +6,7 @@ import { ErrorBanner } from '../components/common/ErrorBanner';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { MagneticButton, PageTransition } from '../components/motion/MotionPrimitives';
 import { useLanguage } from '../context/LanguageContext';
+import { SUPPORTED_LANGUAGES } from '../i18n/languages';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 const SAMPLE_BRIEFS = [
@@ -23,10 +24,19 @@ const SAMPLE_BRIEFS = [
 
 export default function WorkspacePage() {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
 
   const [projectName, setProjectName] = useState('');
   const [description, setDescription] = useState('');
+  const [inputLanguage, setInputLanguage] = useState('auto');
+  const [outputLanguage, setOutputLanguage] = useState(language || 'en');
+  const [outputOverridden, setOutputOverridden] = useState(false);
+
+  useEffect(() => {
+    if (!outputOverridden) {
+      setOutputLanguage(language || 'en');
+    }
+  }, [language, outputOverridden]);
   const [recentProjects, setRecentProjects] = useState([]);
   const [loadingRecent, setLoadingRecent] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -70,7 +80,8 @@ export default function WorkspacePage() {
     try {
       const result = await api.analyzeProject(
         description,
-        projectName.trim() || null
+        projectName.trim() || null,
+        { input_language: inputLanguage, output_language: outputLanguage }
       );
       navigate(`/projects/${result.project_id}/analysis`, {
         state: { initialAnalysis: result },
@@ -136,19 +147,61 @@ export default function WorkspacePage() {
               </div>
             </div>
 
-            <div style={{ marginBottom: '1rem' }}>
-              <label htmlFor="project-name" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.35rem', color: 'var(--text-secondary)' }}>
-                {t('workspace.projectName')}
-              </label>
-              <input
-                id="project-name"
-                type="text"
-                className="input-field"
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder={t('workspace.projectNamePlaceholder')}
-                maxLength={200}
-              />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem', marginBottom: '1rem' }}>
+              <div>
+                <label htmlFor="project-name" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.35rem', color: 'var(--text-secondary)' }}>
+                  {t('workspace.projectName')}
+                </label>
+                <input
+                  id="project-name"
+                  type="text"
+                  className="input-field"
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  placeholder={t('workspace.projectNamePlaceholder')}
+                  maxLength={200}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="input-language" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.35rem', color: 'var(--text-secondary)' }}>
+                  {t('workspace.inputLanguage')}
+                </label>
+                <select
+                  id="input-language"
+                  className="input-field"
+                  value={inputLanguage}
+                  onChange={(e) => setInputLanguage(e.target.value)}
+                >
+                  <option value="auto">{t('workspace.autoDetect')}</option>
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.nativeName} ({l.englishName})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="output-language" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.35rem', color: 'var(--text-secondary)' }}>
+                  {t('workspace.outputLanguage')}
+                </label>
+                <select
+                  id="output-language"
+                  className="input-field"
+                  value={outputLanguage}
+                  onChange={(e) => {
+                    setOutputLanguage(e.target.value);
+                    setOutputOverridden(true);
+                  }}
+                >
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.nativeName} ({l.englishName})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <label htmlFor="project-description" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.35rem', color: 'var(--text-secondary)' }}>

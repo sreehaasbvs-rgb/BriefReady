@@ -169,11 +169,22 @@ export const api = {
     return request(`/api/v1/projects${qs ? `?${qs}` : ''}`);
   },
 
-  analyzeProject: (description, project_name = null) =>
+  analyzeProject: (description, project_name = null, { input_language = 'auto', output_language = null } = {}) =>
     request('/api/v1/projects/analyze', {
       method: 'POST',
       timeoutMs: LONG_TIMEOUT_MS,
-      body: JSON.stringify({ description, project_name }),
+      body: JSON.stringify({
+        description,
+        project_name,
+        input_language,
+        ...(output_language ? { output_language } : {}),
+      }),
+    }),
+
+  updateProjectLanguages: (projectId, payload) =>
+    request(`/api/v1/projects/${projectId}/languages`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
     }),
 
   getProjectAnalysis: (projectId) =>
@@ -254,8 +265,11 @@ export const api = {
     request(`/api/v1/projects/${projectId}/form/responses`),
 
   // Public Client Form (Unauthenticated)
-  getPublicForm: (token) =>
-    request(`/api/v1/public/forms/${encodeURIComponent(token)}`, { skipAuth: true }),
+  getPublicForm: (token, lang = null) =>
+    request(
+      `/api/v1/public/forms/${encodeURIComponent(token)}${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`,
+      { skipAuth: true }
+    ),
 
   submitPublicForm: (token, answers) =>
     request(`/api/v1/public/forms/${encodeURIComponent(token)}/submit`, {
@@ -275,13 +289,19 @@ export const api = {
     request(`/api/v1/projects/${projectId}/reanalysis`),
 
   // Final Execution Report
-  generateReport: (projectId, { project_name = null, regenerate = false } = {}) =>
+  generateReport: (projectId, { project_name = null, regenerate = false, output_language = null } = {}) =>
     request(`/api/v1/projects/${projectId}/report`, {
       method: 'POST',
       timeoutMs: LONG_TIMEOUT_MS,
-      body: JSON.stringify({ project_name, regenerate }),
+      body: JSON.stringify({
+        project_name,
+        regenerate,
+        ...(output_language ? { output_language } : {}),
+      }),
     }),
 
-  getReport: (projectId) =>
-    request(`/api/v1/projects/${projectId}/report`),
+  getReport: (projectId, lang = null) =>
+    request(
+      `/api/v1/projects/${projectId}/report${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`
+    ),
 };

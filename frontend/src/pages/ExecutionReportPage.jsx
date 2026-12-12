@@ -17,6 +17,8 @@ import { ErrorBanner } from '../components/common/ErrorBanner';
 import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { ExpandableSection, PageTransition } from '../components/motion/MotionPrimitives';
 import { useLanguage } from '../context/LanguageContext';
+import { SUPPORTED_LANGUAGES, getLanguageMeta } from '../i18n/languages';
+import { translate } from '../i18n/translations';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 function reportToMarkdown(reportData, t = (_k) => _k) {
@@ -78,7 +80,7 @@ function reportToMarkdown(reportData, t = (_k) => _k) {
   return lines.join('\n');
 }
 
-function SectionHeading({ number, title, count }) {
+function SectionHeading({ number, title, count, tr }) {
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.1rem', flexWrap: 'wrap' }}>
       <h2 style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: '0.65rem' }}>
@@ -87,7 +89,7 @@ function SectionHeading({ number, title, count }) {
       </h2>
       {typeof count === 'number' && (
         <span className="font-mono" style={{ fontSize: 'var(--text-meta)', color: 'var(--text-muted)', fontWeight: 600 }}>
-          {count} {count === 1 ? 'item' : 'items'}
+          {count} {tr(count === 1 ? 'report.item' : 'report.items')}
         </span>
       )}
     </div>
@@ -96,14 +98,16 @@ function SectionHeading({ number, title, count }) {
 
 export default function ExecutionReportPage() {
   const { projectId } = useParams();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [reportData, setReportData] = useState(null);
   const [projectName, setProjectName] = useState('');
+  const [outputLanguage, setOutputLanguage] = useState(language || 'en');
   const [showAi, setShowAi] = useState(false);
   const [copiedMd, setCopiedMd] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [switchingLang, setSwitchingLang] = useState(false);
   const [error, setError] = useState('');
 
   const loadReport = useCallback(async () => {
@@ -112,6 +116,9 @@ export default function ExecutionReportPage() {
     try {
       const existing = await api.getReport(projectId);
       setReportData(existing);
+      if (existing?.output_language) {
+        setOutputLanguage(existing.output_language);
+      }
     } catch {
       setReportData(null);
     } finally {
@@ -123,6 +130,21 @@ export default function ExecutionReportPage() {
     loadReport();
   }, [loadReport]);
 
+  const handleOutputLanguageChange = async (nextLang) => {
+    setOutputLanguage(nextLang);
+    if (!reportData) return;
+    setSwitchingLang(true);
+    setError('');
+    try {
+      const localized = await api.getReport(projectId, nextLang);
+      setReportData(localized);
+    } catch (err) {
+      setError(err.message || 'Failed to localize execution report.');
+    } finally {
+      setSwitchingLang(false);
+    }
+  };
+
   const handleGenerate = async (regenerate = false) => {
     setGenerating(true);
     setError('');
@@ -130,6 +152,7 @@ export default function ExecutionReportPage() {
       const res = await api.generateReport(projectId, {
         project_name: projectName.trim() || null,
         regenerate,
+        output_language: outputLanguage,
       });
       setReportData(res);
     } catch (err) {
@@ -152,9 +175,12 @@ export default function ExecutionReportPage() {
     URL.revokeObjectURL(url);
   };
 
+  const reportLang = reportData?.output_language || outputLanguage || language || 'en';
+  const tr = (key) => translate(reportLang, key);
+
   const handleCopyMarkdown = async () => {
     if (!reportData) return;
-    await navigator.clipboard.writeText(reportToMarkdown(reportData, t));
+    await navigator.clipboard.writeText(reportToMarkdown(reportData, tr));
     setCopiedMd(true);
     setTimeout(() => setCopiedMd(false), 2000);
   };
@@ -190,6 +216,33 @@ export default function ExecutionReportPage() {
                 <span className="badge badge-teal font-mono">
                   v{reportData.version} · {reportData.report_status}
                 </span>
+                <label
+                  htmlFor="report-output-language"
+                  style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+                >
+                  <span>{t('report.outputLanguage')}: {getLanguageMeta(outputLanguage).nativeName}</span>
+                </label>
+                <select
+                  id="report-output-language"
+                  aria-label={t('report.outputLanguage')}
+                  value={outputLanguage}
+                  disabled={switchingLang || generating}
+                  onChange={(e) => handleOutputLanguageChange(e.target.value)}
+                  className="input-field"
+                  style={{ width: 'auto', padding: '0.42rem 0.7rem', fontSize: '0.84rem', borderColor: 'var(--accent-teal-border)' }}
+                >
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.nativeName} ({l.englishName})
+                    </option>
+                  ))}
+                </select>
+                {switchingLang && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--accent-teal)', fontWeight: 600 }}>
+                    <Loader2 size={14} className="spin" />
+                    {t('common.loading')}
+                  </span>
+                )}
                 <button type="button" className="btn-secondary" onClick={handleCopyMarkdown}>
                   {copiedMd ? <Check size={16} /> : <Copy size={16} />}
                   {copiedMd ? t('report.copiedMd') : t('report.copyMd')}
@@ -213,7 +266,7 @@ export default function ExecutionReportPage() {
 
           <ErrorBanner message={error} />
 
-          {loading ? (
+          {loading || switchingLang ? (
             <SkeletonBlock lines={6} />
           ) : !report ? (
             <div className="editorial-sheet" style={{ padding: '2.25rem', maxWidth: '680px' }}>
@@ -257,7 +310,7 @@ export default function ExecutionReportPage() {
             >
               {/* 1. Project Overview */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="1" title={t('report.s1')} />
+                <SectionHeading number="1" title={tr('report.s1')} tr={tr} />
                 {report.project_overview.project_name && (
                   <h3 style={{ margin: '0 0 0.5rem', color: 'var(--text-primary)' }}>
                     {report.project_overview.project_name}
@@ -270,10 +323,10 @@ export default function ExecutionReportPage() {
 
               {/* 2. Core Functional Requirements */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="2" title={t('report.s2')} count={report.functional_requirements.length} />
+                <SectionHeading number="2" title={tr('report.s2')} count={report.functional_requirements.length} tr={tr} />
                 {report.functional_requirements.length === 0 ? (
                   <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                    {t('report.noneSpecified')}
+                    {tr('report.noneSpecified')}
                   </p>
                 ) : (
                   <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.55rem', fontSize: '1.02rem', lineHeight: 1.55 }}>
@@ -288,10 +341,10 @@ export default function ExecutionReportPage() {
 
               {/* 3. UI/UX Requirements */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="3" title={t('report.s3')} count={report.ui_and_design_requirements.length} />
+                <SectionHeading number="3" title={tr('report.s3')} count={report.ui_and_design_requirements.length} tr={tr} />
                 {report.ui_and_design_requirements.length === 0 ? (
                   <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                    {t('report.noneSpecified')}
+                    {tr('report.noneSpecified')}
                   </p>
                 ) : (
                   <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.5rem', fontSize: '1.02rem', lineHeight: 1.55 }}>
@@ -306,16 +359,16 @@ export default function ExecutionReportPage() {
 
               {/* 4. Technical & Non-Functional Requirements */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="4" title={t('report.s4')} />
+                <SectionHeading number="4" title={tr('report.s4')} tr={tr} />
                 <div style={{ display: 'grid', gap: '1rem', fontSize: '1rem' }}>
                   <div>
-                    <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.confirmedTech')}</h3>
+                    <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{tr('report.confirmedTech')}</h3>
                     {report.technical_requirements.technologies.length === 0 ? (
-                      <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{t('report.noneSpecified')}</p>
+                      <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{tr('report.noneSpecified')}</p>
                     ) : (
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
-                        {report.technical_requirements.technologies.map((t, i) => (
-                          <li key={i}>{t.technology}</li>
+                        {report.technical_requirements.technologies.map((techItem, i) => (
+                          <li key={i}>{techItem.technology}</li>
                         ))}
                       </ul>
                     )}
@@ -323,7 +376,7 @@ export default function ExecutionReportPage() {
 
                   {report.technical_requirements.integrations_and_data?.length > 0 && (
                     <div>
-                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.integrations')}</h3>
+                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{tr('report.integrations')}</h3>
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
                         {report.technical_requirements.integrations_and_data.map((item, i) => (
                           <li key={i}>{item.statement}</li>
@@ -336,7 +389,7 @@ export default function ExecutionReportPage() {
                     (!report.technical_requirements.performance_and_reliability &&
                       report.technical_requirements.non_functional_requirements?.length > 0)) && (
                     <div>
-                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.performance')}</h3>
+                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{tr('report.performance')}</h3>
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
                         {(
                           report.technical_requirements.performance_and_reliability ||
@@ -350,7 +403,7 @@ export default function ExecutionReportPage() {
 
                   {report.technical_requirements.security_requirements?.length > 0 && (
                     <div>
-                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.security')}</h3>
+                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{tr('report.security')}</h3>
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
                         {report.technical_requirements.security_requirements.map((s, i) => (
                           <li key={i}>{s.statement}</li>
@@ -361,7 +414,7 @@ export default function ExecutionReportPage() {
 
                   {report.technical_requirements.infrastructure_and_deployment?.length > 0 && (
                     <div>
-                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{t('report.infrastructure')}</h3>
+                      <h3 style={{ margin: '0 0 0.4rem', fontSize: '0.98rem' }}>{tr('report.infrastructure')}</h3>
                       <ul style={{ margin: 0, paddingLeft: '1.35rem', color: 'var(--text-primary)', display: 'grid', gap: '0.3rem' }}>
                         {report.technical_requirements.infrastructure_and_deployment.map((inf, i) => (
                           <li key={i}>{inf.statement}</li>
@@ -374,7 +427,7 @@ export default function ExecutionReportPage() {
 
               {/* 5. Deliverables */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="5" title={t('report.s5')} count={report.deliverables.length} />
+                <SectionHeading number="5" title={tr('report.s5')} count={report.deliverables.length} tr={tr} />
                 <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.45rem', fontSize: '1.02rem' }}>
                   {report.deliverables.map((d, i) => (
                     <li key={i} style={{ color: 'var(--text-primary)' }}>
@@ -387,7 +440,7 @@ export default function ExecutionReportPage() {
 
               {/* 6. Development Roadmap */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
-                <SectionHeading number="6" title={t('report.s6')} count={report.development_tasks.length} />
+                <SectionHeading number="6" title={tr('report.s6')} count={report.development_tasks.length} tr={tr} />
                 <div style={{ display: 'grid', gap: '0.85rem' }}>
                   {report.development_tasks.map((task) => (
                     <div
@@ -406,14 +459,14 @@ export default function ExecutionReportPage() {
                           </span>
                           <strong style={{ fontSize: '1.02rem', color: 'var(--text-primary)' }}>{task.title}</strong>
                           {task.priority && (
-                            <span className={task.priority === 'High' ? 'badge badge-coral' : 'badge badge-neutral'}>
-                              {t(`priority.${task.priority}`) === `priority.${task.priority}` ? task.priority : t(`priority.${task.priority}`)}
+                            <span className={task.priority === 'High' || task.priority === tr('priority.High') ? 'badge badge-coral' : 'badge badge-neutral'}>
+                              {tr(`priority.${task.priority}`) === `priority.${task.priority}` ? task.priority : tr(`priority.${task.priority}`)}
                             </span>
                           )}
                         </div>
                         {task.dependencies?.length > 0 && (
                           <span className="font-mono" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                            {t('report.dependsOn')}: {task.dependencies.join(', ')}
+                            {tr('report.dependsOn')}: {task.dependencies.join(', ')}
                           </span>
                         )}
                       </div>
@@ -430,17 +483,17 @@ export default function ExecutionReportPage() {
               {/* 7. Pending Client Decisions & Constraints */}
               <section style={{ display: 'grid', gap: '1.25rem' }}>
                 <div>
-                  <SectionHeading number="7" title={t('report.s7')} />
+                  <SectionHeading number="7" title={tr('report.s7')} tr={tr} />
                   {(!report.unresolved_decisions.missing_decisions?.length &&
                     !report.unresolved_decisions.unanswered_questions?.length) ? (
                     <p style={{ margin: 0, color: 'var(--accent-teal)', fontWeight: 600 }}>
-                      {t('report.noPending')}
+                      {tr('report.noPending')}
                     </p>
                   ) : (
                     <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.45rem', fontSize: '1.02rem' }}>
                       {(report.unresolved_decisions.missing_decisions || []).map((m, i) => (
                         <li key={`m-${i}`} style={{ color: 'var(--text-primary)' }}>
-                          <strong>{m.category}:</strong> {m.description}
+                          <strong>{tr(`category.${m.category}`) === `category.${m.category}` ? m.category : tr(`category.${m.category}`)}:</strong> {m.description}
                         </li>
                       ))}
                       {(report.unresolved_decisions.unanswered_questions || []).map((q, i) => (
@@ -454,7 +507,7 @@ export default function ExecutionReportPage() {
 
                 {report.dependencies_and_constraints?.length > 0 && (
                   <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--border-subtle)' }}>
-                    <h3 style={{ margin: '0 0 0.5rem', fontSize: '0.98rem' }}>{t('report.constraints')}</h3>
+                    <h3 style={{ margin: '0 0 0.5rem', fontSize: '0.98rem' }}>{tr('report.constraints')}</h3>
                     <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.35rem', color: 'var(--text-secondary)' }}>
                       {report.dependencies_and_constraints.map((c, i) => (
                         <li key={i}>{c.description}</li>
@@ -467,7 +520,7 @@ export default function ExecutionReportPage() {
                 <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--border-subtle)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <h3 style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                      {t('report.advisory')} <span style={{ fontWeight: 500 }}>({t('reanalysis.notConfirmed')})</span>
+                      {tr('report.advisory')} <span style={{ fontWeight: 500 }}>({tr('reanalysis.notConfirmed')})</span>
                     </h3>
                     <button
                       type="button"
@@ -476,14 +529,14 @@ export default function ExecutionReportPage() {
                       style={{ padding: '0.35rem 0.75rem', fontSize: '0.88rem' }}
                     >
                       {showAi ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                      {showAi ? 'Hide' : 'Show'}
+                      {showAi ? tr('report.hide') : tr('report.show')}
                     </button>
                   </div>
                   <ExpandableSection isOpen={showAi}>
                     <ul style={{ margin: 0, paddingLeft: '1.35rem', display: 'grid', gap: '0.35rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
                       {report.ai_recommendations.map((rec, i) => (
                         <li key={i}>
-                          <strong style={{ color: 'var(--text-primary)' }}>{rec.category}:</strong> {rec.recommendation}
+                          <strong style={{ color: 'var(--text-primary)' }}>{tr(`category.${rec.category}`) === `category.${rec.category}` ? rec.category : tr(`category.${rec.category}`)}:</strong> {rec.recommendation}
                         </li>
                       ))}
                     </ul>

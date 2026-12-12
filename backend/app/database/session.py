@@ -63,6 +63,12 @@ def _ensure_sqlite_columns(target_engine: Engine) -> None:
         "projects": [
             ("user_id", "INTEGER REFERENCES users(id) ON DELETE SET NULL"),
             ("name", "VARCHAR(200) NOT NULL DEFAULT 'Untitled Project'"),
+            ("input_language", "VARCHAR(16) NOT NULL DEFAULT 'auto'"),
+            ("output_language", "VARCHAR(16) NOT NULL DEFAULT 'en'"),
+        ],
+        "requirements": [
+            ("source_language", "VARCHAR(32)"),
+            ("normalized_text", "TEXT"),
         ],
         "clarification_questions": [
             ("field_type", "VARCHAR(50) NOT NULL DEFAULT 'Short text'"),

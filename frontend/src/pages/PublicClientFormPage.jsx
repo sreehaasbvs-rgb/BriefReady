@@ -26,14 +26,14 @@ export default function PublicClientFormPage() {
     setLoading(true);
     setError('');
     try {
-      const data = await api.getPublicForm(token);
+      const data = await api.getPublicForm(token, language);
       setForm(data);
     } catch (err) {
       setError(err.message || 'This clarification form link is unavailable.');
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, language]);
 
   useEffect(() => {
     loadForm();

@@ -15,9 +15,13 @@ from app.schemas.project import (
     ProjectAnalysisDataResponse,
     ProjectAnalysisPipelineResponse,
     ProjectAnalysisRequest,
+    ProjectLanguageUpdateRequest,
+    ProjectResponse,
     ProjectSummaryResponse,
     ReportGenerateRequest,
 )
+from app.models.project import Project
+from app.nlp.localization import normalize_lang_code
 from app.services.analysis_service import run_initial_analysis
 from app.services.reanalysis_service import (
     get_latest_reanalysis,
@@ -62,7 +66,8 @@ def analyze_project(
             description=request.description,
             user_id=current_user.id,
             project_name=request.project_name,
-            lang=getattr(current_user, "preferred_language", "en"),
+            lang=request.output_language or getattr(current_user, "preferred_language", "en"),
+            input_language=request.input_language,
         )
     except ValueError as exc:
         raise HTTPException(
@@ -91,6 +96,25 @@ def retrieve_project_analysis(
             detail=f"Project with ID {project_id} was not found.",
         )
     return ProjectAnalysisDataResponse.model_validate(data)
+
+
+@router.patch("/{project_id}/languages", response_model=ProjectResponse)
+def update_project_languages(
+    project_id: int,
+    payload: ProjectLanguageUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ProjectResponse:
+    """Update a project's independent input and output language settings."""
+    project: Project = verify_project_ownership(db, project_id, current_user)
+    if payload.input_language is not None:
+        raw_in = payload.input_language.strip().lower()
+        project.input_language = "auto" if raw_in == "auto" else normalize_lang_code(raw_in)
+    if payload.output_language is not None:
+        project.output_language = normalize_lang_code(payload.output_language)
+    db.commit()
+    db.refresh(project)
+    return ProjectResponse.model_validate(project)
 
 
 @router.delete("/{project_id}", response_model=dict[str, str])
@@ -174,7 +198,11 @@ def create_project_report(
             project_id=project_id,
             project_name=payload.project_name if payload else None,
             regenerate=payload.regenerate if payload else False,
-            lang=getattr(current_user, "preferred_language", "en"),
+            lang=(
+                payload.output_language
+                if payload and payload.output_language
+                else None
+            ),
         )
     except LookupError as exc:
         raise HTTPException(
@@ -204,13 +232,14 @@ def create_project_report(
 )
 def retrieve_project_report(
     project_id: int,
+    lang: str | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ExecutionReportResponse:
     """Retrieve the persisted final execution report for a project."""
     verify_project_ownership(db, project_id, current_user)
     try:
-        return get_project_report(db=db, project_id=project_id)
+        return get_project_report(db=db, project_id=project_id, lang=lang)
     except LookupError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -267,7 +296,11 @@ def create_project_report(
             project_id=project_id,
             project_name=payload.project_name if payload else None,
             regenerate=payload.regenerate if payload else False,
-            lang=getattr(current_user, "preferred_language", "en"),
+            lang=(
+                payload.output_language
+                if payload and payload.output_language
+                else None
+            ),
         )
     except LookupError as exc:
         raise HTTPException(
@@ -297,13 +330,14 @@ def create_project_report(
 )
 def retrieve_project_report(
     project_id: int,
+    lang: str | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ExecutionReportResponse:
     """Retrieve the persisted final execution report for a project."""
     verify_project_ownership(db, project_id, current_user)
     try:
-        return get_project_report(db=db, project_id=project_id)
+        return get_project_report(db=db, project_id=project_id, lang=lang)
     except LookupError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

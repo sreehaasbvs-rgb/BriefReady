@@ -63,6 +63,8 @@ class Project(Base):
         String(200), nullable=False, default="Untitled Project"
     )
     original_description: Mapped[str] = mapped_column(Text, nullable=False)
+    input_language: Mapped[str] = mapped_column(String(16), nullable=False, default="auto")
+    output_language: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now
     )
@@ -113,6 +115,8 @@ class Requirement(Base):
     validation_status: Mapped[str] = mapped_column(String(50), nullable=False)
     supporting_evidence: Mapped[str] = mapped_column(Text, nullable=False)
     validation_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    source_language: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    normalized_text: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     project: Mapped["Project"] = relationship(back_populates="requirements")
     clarification_questions: Mapped[list["ClarificationQuestion"]] = relationship(

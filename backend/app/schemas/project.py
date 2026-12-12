@@ -18,6 +18,18 @@ class ProjectAnalysisRequest(BaseModel):
         max_length=10000,
         description="Client project description to analyze.",
     )
+    input_language: str = Field(
+        default="auto",
+        min_length=2,
+        max_length=16,
+        description="Client input language ('auto' for per-message detection or a language code).",
+    )
+    output_language: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=16,
+        description="Target output language for extracted requirements, questions, and report.",
+    )
 
     @field_validator("description")
     @classmethod
@@ -40,6 +52,8 @@ class RequirementResponse(BaseModel):
     validation_status: str
     supporting_evidence: str
     validation_reason: str
+    source_language: str | None = None
+    normalized_text: str | None = None
 
 
 class MissingInformationResponse(BaseModel):
@@ -81,6 +95,8 @@ class ProjectResponse(BaseModel):
     id: int
     name: str
     original_description: str
+    input_language: str = "auto"
+    output_language: str = "en"
     created_at: datetime
     updated_at: datetime
 
@@ -317,6 +333,8 @@ class ProjectAnalysisPipelineResponse(BaseModel):
     missing_information: list[MissingInformationResponse]
     clarification_questions: list[ClarificationQuestionResponse]
     analysis_status: str
+    input_language: str = "auto"
+    output_language: str = "en"
 
 
 class PostClarificationReanalysisResponse(BaseModel):
@@ -340,6 +358,14 @@ class ReportGenerateRequest(BaseModel):
 
     project_name: str | None = Field(default=None, max_length=200)
     regenerate: bool = False
+    output_language: str | None = Field(default=None, min_length=2, max_length=16)
+
+
+class ProjectLanguageUpdateRequest(BaseModel):
+    """Request schema for updating a project's independent input/output languages."""
+
+    input_language: str | None = Field(default=None, min_length=2, max_length=16)
+    output_language: str | None = Field(default=None, min_length=2, max_length=16)
 
 
 class ExecutionReportSections(BaseModel):
@@ -366,6 +392,7 @@ class ExecutionReportResponse(BaseModel):
     reanalysis_id: int | None
     report_status: str
     version: int
+    output_language: str = "en"
     created_at: datetime
     updated_at: datetime
     report: ExecutionReportSections
