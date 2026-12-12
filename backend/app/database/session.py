@@ -69,6 +69,7 @@ def _ensure_sqlite_columns(target_engine: Engine) -> None:
         "requirements": [
             ("source_language", "VARCHAR(32)"),
             ("normalized_text", "TEXT"),
+            ("priority", "VARCHAR(20) NOT NULL DEFAULT 'Medium'"),
         ],
         "clarification_questions": [
             ("field_type", "VARCHAR(50) NOT NULL DEFAULT 'Short text'"),

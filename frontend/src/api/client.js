@@ -190,6 +190,32 @@ export const api = {
   getProjectAnalysis: (projectId) =>
     request(`/api/v1/projects/${projectId}`),
 
+  approveRequirementsBaseline: (projectId, signed_off_by = null) =>
+    request(`/api/v1/projects/${projectId}/requirements/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ signed_off_by }),
+    }),
+
+  getRequirementImpact: (projectId) =>
+    request(`/api/v1/projects/${projectId}/requirements/impact`),
+
+  addRequirement: (projectId, payload) =>
+    request(`/api/v1/projects/${projectId}/requirements`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateRequirement: (projectId, requirementId, payload) =>
+    request(`/api/v1/projects/${projectId}/requirements/${requirementId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteRequirement: (projectId, requirementId) =>
+    request(`/api/v1/projects/${projectId}/requirements/${requirementId}`, {
+      method: 'DELETE',
+    }),
+
   deleteProject: (projectId) =>
     request(`/api/v1/projects/${projectId}`, {
       method: 'DELETE',

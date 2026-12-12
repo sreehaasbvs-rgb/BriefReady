@@ -149,6 +149,45 @@ export default function AnalysisDashboardPage() {
               </div>
             </div>
 
+            {/* Post-Approval Impact Alert Banner */}
+            {data.impact_tracking?.has_post_approval_changes && (
+              <div
+                style={{
+                  padding: '0.9rem 1.2rem',
+                  marginBottom: '1.5rem',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1.5px solid var(--accent-coral)',
+                  background: 'rgba(224, 93, 68, 0.05)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '0.75rem',
+                }}
+              >
+                <div style={{ display: 'grid', gap: '0.25rem' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--accent-coral)', fontSize: '0.94rem' }}>
+                    {t('impact.changesDetected')} ({data.impact_tracking.total_changes})
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    {(data.impact_tracking.impacted_tasks || []).map((task) => (
+                      <span key={task.task_id} className="badge badge-coral font-mono" style={{ fontSize: '0.74rem' }}>
+                        {task.task_id}: {task.title}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <Link to={`/projects/${projectId}/requirements`} className="btn-secondary" style={{ fontSize: '0.82rem' }}>
+                    {t('analysis.inspectRequirements')}
+                  </Link>
+                  <Link to={`/projects/${projectId}/report`} className="btn-primary" style={{ fontSize: '0.82rem' }}>
+                    {t('report.title')}
+                  </Link>
+                </div>
+              </div>
+            )}
+
             {/* Two-Column Section: Original Client Brief (Left) & Project Readiness (Right) */}
             <div className="grid-2" style={{ gap: '2rem', alignItems: 'start', marginBottom: '2.5rem' }}>
               <section style={{ minWidth: 0 }}>

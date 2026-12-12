@@ -1,5 +1,6 @@
-import { AUTH_TRANSLATIONS } from './authTranslations';
-import { APP_TRANSLATIONS } from './appTranslations';
+import { AUTH_TRANSLATIONS } from './authTranslations.js';
+import { APP_TRANSLATIONS } from './appTranslations.js';
+import { SUPPORTED_LANGUAGES } from './languages.js';
 
 export const TRANSLATIONS = {
   en: {
@@ -495,7 +496,7 @@ export const TRANSLATIONS = {
   },
 };
 
-export const COMPLETE_APP_LANGUAGES = ['en', 'hi', 'te', 'ta', 'ur'];
+export const COMPLETE_APP_LANGUAGES = SUPPORTED_LANGUAGES.map((lang) => lang.code);
 
 export function translate(langCode, key) {
   const authDict = AUTH_TRANSLATIONS[langCode] || {};

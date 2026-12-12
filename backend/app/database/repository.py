@@ -5,6 +5,7 @@ from sqlalchemy import case, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.generation.question_generator import normalize_question_priority
+from app.nlp.preprocessing import derive_project_title
 
 from app.models.project import (
     ClarificationForm,
@@ -12,7 +13,9 @@ from app.models.project import (
     MissingInformation,
     Project,
     Requirement,
+    RequirementBaseline,
 )
+from app.services.impact_service import compute_post_approval_impact
 
 
 ALLOWED_QUESTION_STATUSES: dict[str, str] = {
@@ -70,10 +73,7 @@ def create_project(
     if not isinstance(original_description, str) or not original_description.strip():
         raise ValueError("Project original_description must not be empty.")
 
-    cleaned_name = (name or "").strip()
-    if not cleaned_name:
-        single_line = " ".join(original_description.strip().split())
-        cleaned_name = single_line[:60] + ("..." if len(single_line) > 60 else "")
+    cleaned_name = derive_project_title(original_description, name)
 
     project = Project(
         name=cleaned_name,
@@ -234,6 +234,7 @@ def save_requirements(
             project_id=project_id,
             requirement_text=text,
             category=str(item.get("category") or "Unclear"),
+            priority=normalize_question_priority(item.get("priority")),
             validation_status=str(
                 item.get("validation_status") or item.get("status") or "Needs Review"
             ),
@@ -377,17 +378,22 @@ def get_project_analysis_data(db: Session, project_id: int) -> dict[str, Any] | 
             selectinload(Project.requirements),
             selectinload(Project.missing_information),
             selectinload(Project.clarification_questions),
+            selectinload(Project.requirement_baseline),
         )
     )
     project = db.scalars(stmt).first()
     if project is None:
         return None
 
+    reqs = list(project.requirements)
     return {
         "project": project,
-        "requirements": list(project.requirements),
+        "requirements": reqs,
         "missing_information": list(project.missing_information),
         "clarification_questions": list(project.clarification_questions),
+        "impact_tracking": compute_post_approval_impact(
+            project.requirement_baseline, reqs
+        ),
     }
 
 
@@ -581,6 +587,88 @@ def update_all_question_statuses(
         for question in questions:
             db.refresh(question)
     return questions
+
+
+def add_project_requirement(
+    db: Session,
+    project_id: int,
+    requirement_text: str,
+    category: str = "Functional",
+    priority: str = "Medium",
+    validation_status: str = "Supported",
+    supporting_evidence: str | None = None,
+) -> Requirement:
+    """Create a new requirement for an existing project."""
+    _require_project(db, project_id)
+    cleaned_text = (requirement_text or "").strip()
+    if not cleaned_text:
+        raise ValueError("Requirement text must not be empty.")
+
+    evidence = (supporting_evidence or "").strip() or "Added manually during requirement review."
+    req = Requirement(
+        project_id=project_id,
+        requirement_text=cleaned_text,
+        category=(category or "Functional").strip() or "Functional",
+        priority=normalize_question_priority(priority),
+        validation_status=(validation_status or "Supported").strip() or "Supported",
+        supporting_evidence=evidence,
+        validation_reason="Added or updated during requirement review.",
+    )
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return req
+
+
+def update_project_requirement(
+    db: Session,
+    project_id: int,
+    requirement_id: int,
+    *,
+    requirement_text: str | None = None,
+    category: str | None = None,
+    priority: str | None = None,
+    validation_status: str | None = None,
+) -> Requirement:
+    """Edit an existing requirement's text, category, priority, or status."""
+    _require_project(db, project_id)
+    req = db.get(Requirement, requirement_id)
+    if req is None or req.project_id != project_id:
+        raise LookupError(
+            f"Requirement with ID {requirement_id} was not found for project {project_id}."
+        )
+
+    if requirement_text is not None:
+        cleaned = requirement_text.strip()
+        if not cleaned:
+            raise ValueError("Requirement text must not be empty.")
+        req.requirement_text = cleaned
+    if category is not None and category.strip():
+        req.category = category.strip()
+    if priority is not None:
+        req.priority = normalize_question_priority(priority)
+    if validation_status is not None and validation_status.strip():
+        req.validation_status = validation_status.strip()
+
+    db.commit()
+    db.refresh(req)
+    return req
+
+
+def delete_project_requirement(
+    db: Session,
+    project_id: int,
+    requirement_id: int,
+) -> None:
+    """Delete a requirement belonging to a project."""
+    _require_project(db, project_id)
+    req = db.get(Requirement, requirement_id)
+    if req is None or req.project_id != project_id:
+        raise LookupError(
+            f"Requirement with ID {requirement_id} was not found for project {project_id}."
+        )
+    db.delete(req)
+    db.commit()
 
 
 def delete_question(

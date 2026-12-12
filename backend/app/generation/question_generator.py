@@ -1,6 +1,13 @@
 import re
 from typing import Any
 
+from app.extraction.conflicts import (
+    detect_conditional_dependencies,
+    detect_contradictions,
+    detect_named_roles,
+)
+from app.nlp.preprocessing import preprocess_description
+
 PRIORITY_RANK: dict[str, int] = {
     "High": 0,
     "Medium": 1,
@@ -14,7 +21,10 @@ ALLOWED_QUESTION_PRIORITIES: dict[str, str] = {
 }
 
 _HIGH_PRIORITY_CATEGORIES: set[str] = {
+    "Conflicting requirements",
+    "Conditional dependency",
     "Payment requirements",
+    "Billing workflow",
     "Authentication",
     "Security",
     "User roles and permissions",
@@ -94,7 +104,7 @@ _VAGUE_VISUAL_PATTERN = re.compile(
     re.IGNORECASE,
 )
 _CONTENT_UPDATE_PATTERN = re.compile(
-    r"\b(?:update|edit|manage|change)\b.*\b(?:menu|catalog|products?|items?|prices?|content|pages?|listings?)\b",
+    r"\b(?:update|edit|manage|change)\b.*\b(?:menu|catalog|catalogue|products?|prices?|pricing|blog|portfolio|cms|storefront|listings?)\b",
     re.IGNORECASE,
 )
 _SPEED_PATTERN = re.compile(
@@ -109,23 +119,108 @@ _ORDER_FLOW_PATTERN = re.compile(
     r"\b(?:order|book|booking|reserve|purchase|checkout)\b",
     re.IGNORECASE,
 )
+_PAYMENT_METHOD_SPECIFIED_PATTERN = re.compile(
+    r"\b(?:stripe|paypal|razorpay|square|upi|net\s*banking|cash\s*on\s*delivery|cod|"
+    r"credit\s*(?:or\s+debit\s*)?card|debit\s*card|payment\s*gateway|apple\s*pay|"
+    r"google\s*pay|no\s+payments?)\b",
+    re.IGNORECASE,
+)
+_DELIVERY_SLA_TRIGGER = re.compile(
+    r"\b(?:fast\s+delivery|express\s+delivery)\b",
+    re.IGNORECASE,
+)
+_DELIVERY_SLA_SPECIFIED = re.compile(
+    r"\b(?:minutes?|mins?|hours?|hrs?|same-?day|next-?day|radius|zones?|"
+    r"coverage\s+area|service\s+area|delivery\s+area|"
+    r"\d+\s*(?:km|kms|kilometers?|kilometres?|miles?)|pin\s*codes?|zip\s*codes?)\b",
+    re.IGNORECASE,
+)
+_CONCRETE_UI_STYLE_PATTERN = re.compile(
+    r"(?:#[0-9a-f]{3,8}\b|"
+    r"\b(?:dark[\s-]+mode|light[\s-]+mode|high[\s-]+contrast|minimalist|brand\s+colors?|"
+    r"color\s*(?:palette|scheme)|monochrome|wireframe|typography|brand\s+guidelines)\b|"
+    r"\b(?:red|amber|orange|green|blue|teal|coral|gold|navy)\s*"
+    r"(?:/\s*(?:red|amber|orange|green|blue|coral)\s+)?(?:badges?|buttons?|theme|accent|indicators?|highlights?)\b)",
+    re.IGNORECASE,
+)
+_RETAIL_CONTEXT_PATTERN = re.compile(
+    r"\b(?:cart|shopping\s+cart|checkout|storefront|online\s+store|e-?commerce|"
+    r"shop|menu|catalog|catalogue|food\s+orders?|place\s+orders?|online\s+ordering|"
+    r"book|booking|reserve|appointments?|jewelry|merchandise|retail|buy|sell)\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_question_subject(statement: str, max_len: int = 62) -> str:
+    """Return a clean, readable quoted subject phrase from a statement (never blank)."""
+    clean = re.sub(
+        r"^(?:also|need\s+(?:a|an|to)|we\s+want\s+(?:a|an|to)?|wait|actually|otherwise\s+we\s+will)\b[\s,:\-–—]*",
+        "",
+        statement.strip(),
+        flags=re.IGNORECASE,
+    )
+    clean = re.sub(r"\s+", " ", clean).strip(" .!?,;:\"'")
+    if not clean:
+        clean = re.sub(r"\s+", " ", statement).strip(" .!?,;:\"'") or "this item"
+    if len(clean) <= max_len:
+        return clean
+    cutoff = clean[: max_len - 3].rsplit(" ", 1)[0]
+    return f"{cutoff or clean[: max_len - 3]}..."
+
+
+_FALLBACK_STOPWORDS: set[str] = {
+    "the", "a", "an", "to", "for", "of", "and", "or", "in", "on", "at", "by",
+    "from", "with", "is", "are", "was", "were", "be", "been", "should", "must",
+    "can", "will", "would", "could", "we", "i", "our", "my", "they", "their",
+    "you", "your", "it", "this", "that", "these", "those", "also", "then", "so",
+    "as", "but", "if", "when", "fair", "point", "good", "catch", "agreed",
+    "makes", "sense", "sounds", "notes", "sharing", "review", "noted", "here",
+    "some", "only", "very", "just", "half", "time", "around",
+}
+_DOMAIN_NOUN_OR_ACTION_RE = re.compile(
+    r"\b(?:system|platform|portal|dashboard|app|website|workflow|workflows|process|"
+    r"feature|module|tool|service|screen|report|reports|log|logs|check[\s-]?in|"
+    r"attendance|billing|invoice|notification|notifications|alert|alerts|sync|"
+    r"upload|download|export|import|manage|track|verify|scan|assign|approve|"
+    r"book|order|pay|access|user|users|worker|workers|driver|drivers|admin|"
+    r"client|clients|customer|customers|student|students|patient|patients|"
+    r"sensor|sensors|escalation|rule|rules|permit|permits|checklist|inspection)\b",
+    re.IGNORECASE,
+)
+
+
+def _has_meaningful_fallback_content(statement: str) -> bool:
+    """Return True only if statement has >= 5 non-stopword tokens and a domain noun/action verb."""
+    tokens = [
+        tok
+        for tok in re.findall(r"[a-z0-9]+", statement.lower())
+        if tok not in _FALLBACK_STOPWORDS and len(tok) > 1
+    ]
+    return len(tokens) >= 5 and bool(_DOMAIN_NOUN_OR_ACTION_RE.search(statement))
 
 
 def _build_requirement_question(
     statement: str,
     reason: str,
-) -> tuple[str, str, list[str] | None]:
+    *,
+    payment_specified: bool = False,
+    delivery_sla_specified: bool = False,
+    design_cues_specified: bool = False,
+    has_ui_ux_req: bool = False,
+    retail_context: bool = False,
+) -> tuple[str | None, str, list[str] | None]:
     """Create a specific, non-technical clarification question for an unclear requirement.
 
     Returns (question_text, field_type, options) without parroting the raw brief.
     """
     clean_stmt = statement.strip().rstrip(".!?")
+    subject = _extract_question_subject(clean_stmt)
     lower_reason = reason.lower()
 
     if "conflicts" in lower_reason:
         return (
             _ensure_question_mark(
-                "We noticed conflicting rules in your brief—which behavior should apply?"
+                f'Your brief has conflicting rules around "{subject}" — which behavior should apply for v1?'
             ),
             "Long text",
             None,
@@ -147,7 +242,7 @@ def _build_requirement_question(
     if _TECH_JARGON_IN_STMT.search(clean_stmt):
         return (
             _ensure_question_mark(
-                "Do you have existing tools, accounts, or hosting you want us to connect with, or should we set those up for you?"
+                f'For "{subject}", do you have existing tools, credentials, or accounts to connect with, or should we set those up for you?'
             ),
             "Single choice",
             [
@@ -158,7 +253,7 @@ def _build_requirement_question(
             ],
         )
 
-    if _VAGUE_VISUAL_PATTERN.search(clean_stmt):
+    if _VAGUE_VISUAL_PATTERN.search(clean_stmt) and not (design_cues_specified or has_ui_ux_req):
         return (
             _ensure_question_mark(
                 "What visual style, color palette, or brand feel would you like for the design?"
@@ -174,7 +269,10 @@ def _build_requirement_question(
             ],
         )
 
-    if _CONTENT_UPDATE_PATTERN.search(clean_stmt):
+    if _CONTENT_UPDATE_PATTERN.search(clean_stmt) and (
+        retail_context
+        or re.search(r"\b(?:menu|catalog|catalogue|pricing|prices?|blog|portfolio|cms|storefront|listings?)\b", clean_stmt, re.IGNORECASE)
+    ):
         return (
             _ensure_question_mark(
                 "Would you like to update items, prices, or content yourself through an admin dashboard?"
@@ -188,7 +286,17 @@ def _build_requirement_question(
             ],
         )
 
-    if _SPEED_PATTERN.search(clean_stmt):
+    if _DELIVERY_SLA_TRIGGER.search(clean_stmt):
+        if not delivery_sla_specified and not _DELIVERY_SLA_SPECIFIED.search(clean_stmt):
+            return (
+                _ensure_question_mark(
+                    "What target delivery time window (for example, 30 minutes or same-day) and delivery radius or service zones should apply for fast delivery?"
+                ),
+                "Short text",
+                None,
+            )
+
+    if _SPEED_PATTERN.search(clean_stmt) and not _DELIVERY_SLA_TRIGGER.search(clean_stmt):
         return (
             _ensure_question_mark(
                 "What level of speed or simultaneous usage should we plan for?"
@@ -217,7 +325,12 @@ def _build_requirement_question(
             ],
         )
 
-    if _ORDER_FLOW_PATTERN.search(clean_stmt):
+    if (
+        _ORDER_FLOW_PATTERN.search(clean_stmt)
+        and retail_context
+        and not payment_specified
+        and not _PAYMENT_METHOD_SPECIFIED_PATTERN.search(clean_stmt)
+    ):
         return (
             _ensure_question_mark(
                 "Should customers complete orders or bookings directly online, or submit a request without online payment?"
@@ -231,10 +344,13 @@ def _build_requirement_question(
             ],
         )
 
+    if not _has_meaningful_fallback_content(clean_stmt):
+        return (None, "Long text", None)
+
     if "splitting" in lower_reason or "both functional" in lower_reason:
         return (
             _ensure_question_mark(
-                "What specific steps or outcome should happen when users use this feature?"
+                f'For "{subject}", what specific workflow steps or measurable criteria should apply?'
             ),
             "Long text",
             None,
@@ -242,7 +358,7 @@ def _build_requirement_question(
 
     return (
         _ensure_question_mark(
-            "Could you share the specific outcome or user workflow you expect here?"
+            f'For "{subject}", what exact user workflow, rules, or expected outcome should the system handle?'
         ),
         "Long text",
         None,
@@ -270,6 +386,89 @@ def generate_clarification_questions(
     seen_token_sets: list[set[str]] = []
     seen_req_ids: set[str] = set()
 
+    context_parts: list[str] = []
+    for src_dict in (classified, validated):
+        if isinstance(src_dict, dict) and src_dict.get("original_text"):
+            orig_text = str(src_dict["original_text"])
+            context_parts.append(orig_text)
+            for rec in preprocess_description(orig_text).get("sentence_records") or []:
+                if isinstance(rec, dict) and rec.get("normalized_sentence"):
+                    context_parts.append(str(rec["normalized_sentence"]))
+    if validated:
+        for item in validated.get("validated_requirements") or []:
+            if isinstance(item, dict) and item.get("statement"):
+                context_parts.append(str(item["statement"]))
+    if classified:
+        for item in classified.get("classified_requirements") or []:
+            if isinstance(item, dict) and item.get("statement"):
+                context_parts.append(str(item["statement"]))
+    full_context = "\n".join(context_parts)
+    payment_specified = bool(_PAYMENT_METHOD_SPECIFIED_PATTERN.search(full_context))
+    delivery_sla_specified = bool(_DELIVERY_SLA_SPECIFIED.search(full_context))
+    design_cues_specified = bool(_CONCRETE_UI_STYLE_PATTERN.search(full_context))
+    retail_context = bool(_RETAIL_CONTEXT_PATTERN.search(full_context))
+    has_ui_ux_req = any(
+        isinstance(item, dict) and item.get("category") == "UI/UX"
+        for src in (validated, classified)
+        if isinstance(src, dict)
+        for item in (src.get("validated_requirements") or src.get("classified_requirements") or [])
+    )
+
+    retracted_features: list[str] = list((missing_info or {}).get("retracted_features") or [])
+
+    def _matches_retracted(text: str) -> bool:
+        if not retracted_features or not text:
+            return False
+        lower = text.lower()
+        return any(
+            feat and len(feat.strip()) >= 3 and re.search(rf"\b{re.escape(feat.strip().lower())}\b", lower)
+            for feat in retracted_features
+        )
+
+    # Resolve Priority 1 contradictions & conditional dependencies before generic rules
+    contradictions: list[dict[str, Any]] = list((missing_info or {}).get("contradictions") or [])
+    conditional_dependencies: list[dict[str, Any]] = list(
+        (missing_info or {}).get("conditional_dependencies") or []
+    )
+    if not contradictions:
+        sentence_items: list[dict[str, str]] = []
+        for src_dict in (validated, classified):
+            if isinstance(src_dict, dict) and src_dict.get("original_text"):
+                for rec in preprocess_description(str(src_dict["original_text"])).get("sentence_records") or []:
+                    if isinstance(rec, dict):
+                        txt = str(rec.get("normalized_sentence") or rec.get("original_sentence") or "").strip()
+                        if txt:
+                            sentence_items.append(
+                                {
+                                    "text": txt,
+                                    "source_sentence": str(rec.get("original_sentence") or txt),
+                                }
+                            )
+                if sentence_items:
+                    break
+        req_items = (
+            (validated or {}).get("validated_requirements")
+            or (classified or {}).get("classified_requirements")
+            or []
+        )
+        if sentence_items or req_items:
+            contradictions = detect_contradictions(sentence_items or req_items, retracted_features)
+    if not conditional_dependencies:
+        norm_sents: list[str] = []
+        for src_dict in (validated, classified):
+            if isinstance(src_dict, dict) and src_dict.get("original_text"):
+                for rec in preprocess_description(str(src_dict["original_text"])).get("sentence_records") or []:
+                    if isinstance(rec, dict) and rec.get("normalized_sentence"):
+                        norm_sents.append(str(rec["normalized_sentence"]))
+        if norm_sents:
+            conditional_dependencies = detect_conditional_dependencies(
+                norm_sents, retracted_features
+            )
+
+    named_roles: list[str] = list((missing_info or {}).get("named_roles") or [])
+    if not named_roles and full_context:
+        named_roles = detect_named_roles(full_context)
+
     def _add_question(
         question_text: str,
         related_requirement_id: str | None,
@@ -277,8 +476,14 @@ def generate_clarification_questions(
         reason: str,
         field_type: str = "Short text",
         options: list[str] | None = None,
+        priority_override: str | None = None,
     ) -> None:
         formatted = _ensure_question_mark(question_text)
+        if _matches_retracted(formatted) and related_category not in {
+            "Conflicting requirements",
+            "Conditional dependency",
+        }:
+            return
         norm = _normalize_question(formatted)
         if not norm or norm in seen_questions:
             return
@@ -306,13 +511,84 @@ def generate_clarification_questions(
                 "reason": reason,
                 "field_type": field_type,
                 "options": options,
-                "priority": infer_question_priority(
+                "priority": priority_override or infer_question_priority(
                     formatted, reason, related_category
                 ),
                 "status": "pending",
                 "editable": True,
             }
         )
+
+    # 0. Priority 1: Contradictions and conditional/pending dependencies
+    covered_conflict_topics: set[str] = set()
+    covered_conflict_sources_lower: list[str] = []
+    for conflict in contradictions:
+        q_text = str(conflict.get("question") or "").strip()
+        if not q_text:
+            continue
+        topic = str(conflict.get("topic") or "").lower()
+        if topic:
+            covered_conflict_topics.add(topic)
+        for cs in conflict.get("covered_sources") or []:
+            cs_norm = re.sub(r"\s+", " ", str(cs or "")).strip().lower()
+            if cs_norm:
+                covered_conflict_sources_lower.append(cs_norm)
+        _add_question(
+            question_text=q_text,
+            related_requirement_id=None,
+            related_category="Conflicting requirements",
+            reason=str(conflict.get("reason") or "Brief contains conflicting statements."),
+            field_type=str(conflict.get("field_type") or "Single choice"),
+            options=conflict.get("options"),
+            priority_override="High",
+        )
+
+    conditional_sources_lower: list[str] = []
+    for dep in conditional_dependencies:
+        q_text = str(dep.get("question") or "").strip()
+        if not q_text:
+            continue
+        src = str(dep.get("source_sentence") or "").strip().lower()
+        if src:
+            conditional_sources_lower.append(src)
+        _add_question(
+            question_text=q_text,
+            related_requirement_id=None,
+            related_category="Conditional dependency",
+            reason=str(dep.get("reason") or "Conditional approval or fallback must be locked for v1."),
+            field_type=str(dep.get("field_type") or "Single choice"),
+            options=dep.get("options"),
+            priority_override="High",
+        )
+
+    def _is_covered_by_priority1(statement: str, source_sentence: str, reason_text: str) -> bool:
+        if _matches_retracted(statement) or _matches_retracted(source_sentence):
+            return True
+        stmt_norm = re.sub(r"\s+", " ", statement).strip().rstrip(".!?").lower()
+        src_norm = re.sub(r"\s+", " ", source_sentence).strip().lower()
+        for cond_src in conditional_sources_lower:
+            if (stmt_norm and stmt_norm in cond_src) or (src_norm and (src_norm in cond_src or cond_src in src_norm)):
+                return True
+        for cs in covered_conflict_sources_lower:
+            if (stmt_norm and stmt_norm in cs) or (src_norm and (src_norm in cs or cs in src_norm)):
+                return True
+        if covered_conflict_topics:
+            stmt_l = statement.lower()
+            reason_l = reason_text.lower()
+            if "offline support" in covered_conflict_topics and (
+                "offline" in stmt_l
+                or "local caching" in stmt_l
+                or "no internet" in stmt_l
+                or "cellular signal" in stmt_l
+                or "offline" in reason_l
+            ):
+                return True
+            if "conflict" in reason_l:
+                if "user login" in covered_conflict_topics and ("login" in reason_l or "access" in reason_l):
+                    return True
+                if "payments" in covered_conflict_topics and "payment" in reason_l:
+                    return True
+        return False
 
     # 1. Process validated requirements (Needs Review or Unclear)
     if validated:
@@ -330,8 +606,12 @@ def generate_clarification_questions(
 
             req_id = item.get("id") or None
             statement = item.get("statement", "")
+            source_sentence = str(item.get("source_sentence") or "")
             reason = item.get("explanation") or "Requirement needs clarification."
             if not isinstance(statement, str) or not statement.strip():
+                continue
+
+            if _is_covered_by_priority1(statement, source_sentence, reason):
                 continue
 
             is_pure_deferred = (
@@ -342,7 +622,20 @@ def generate_clarification_questions(
             if is_pure_deferred:
                 continue
 
-            q_text, q_field_type, q_options = _build_requirement_question(statement, reason)
+            if (design_cues_specified or has_ui_ux_req) and _VAGUE_VISUAL_PATTERN.search(statement) and not _SPEED_PATTERN.search(statement) and not _TECH_JARGON_IN_STMT.search(statement):
+                continue
+
+            q_text, q_field_type, q_options = _build_requirement_question(
+                statement,
+                reason,
+                payment_specified=payment_specified,
+                delivery_sla_specified=delivery_sla_specified,
+                design_cues_specified=design_cues_specified,
+                has_ui_ux_req=has_ui_ux_req,
+                retail_context=retail_context,
+            )
+            if not q_text:
+                continue
             _add_question(
                 question_text=q_text,
                 related_requirement_id=req_id,
@@ -362,11 +655,28 @@ def generate_clarification_questions(
 
             req_id = item.get("id") or None
             statement = item.get("statement", "")
+            source_sentence = str(item.get("source_sentence") or "")
             reason = item.get("reason") or "Requirement is unclear and needs clarification."
             if not isinstance(statement, str) or not statement.strip():
                 continue
 
-            q_text, q_field_type, q_options = _build_requirement_question(statement, reason)
+            if _is_covered_by_priority1(statement, source_sentence, reason):
+                continue
+
+            if (design_cues_specified or has_ui_ux_req) and _VAGUE_VISUAL_PATTERN.search(statement) and not _SPEED_PATTERN.search(statement) and not _TECH_JARGON_IN_STMT.search(statement):
+                continue
+
+            q_text, q_field_type, q_options = _build_requirement_question(
+                statement,
+                reason,
+                payment_specified=payment_specified,
+                delivery_sla_specified=delivery_sla_specified,
+                design_cues_specified=design_cues_specified,
+                has_ui_ux_req=has_ui_ux_req,
+                retail_context=retail_context,
+            )
+            if not q_text:
+                continue
             _add_question(
                 question_text=q_text,
                 related_requirement_id=req_id,
@@ -405,9 +715,12 @@ def generate_clarification_questions(
         for item in missing_items:
             suggested_question = item.get("suggested_question", "")
             category = item.get("category") or None
-            # When a domain-specific Dashboard access question is present, it already
-            # covers who can access the portal/dashboard without asking a redundant generic question.
-            if category == "Authentication" and "Dashboard access" in missing_cats:
+            # When a domain-specific Dashboard access question is present, or 2+ named roles already
+            # ask role-specific sign-in & permissions, skip redundant generic "Anyone visiting" auth.
+            if category == "Authentication" and (
+                "Dashboard access" in missing_cats
+                or (len(named_roles) >= 2 and "User roles and permissions" in missing_cats)
+            ):
                 continue
             if category == "User roles and permissions" and "Dashboard access" in missing_cats and "Student management" in missing_cats:
                 continue
@@ -440,6 +753,7 @@ def generate_clarification_questions(
                 reason=reason,
                 field_type=item.get("field_type") or "Short text",
                 options=item.get("options"),
+                priority_override=item.get("priority"),
             )
 
     return {

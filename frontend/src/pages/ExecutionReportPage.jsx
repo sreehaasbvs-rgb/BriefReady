@@ -66,7 +66,7 @@ function reportToMarkdown(reportData, t = (_k) => _k) {
     '',
     `## 6. ${t('report.s6')}`,
     ...r.development_tasks.map(
-      (task) => `- [${task.task_id}] (${task.phase}${task.priority ? ` · ${task.priority}` : ''}) **${task.title}** — ${task.description}`
+      (task) => `- [${task.task_id}]${task.is_impacted ? ` [${t('impact.taskBadge')}]` : ''} (${task.phase}${task.priority ? ` · ${task.priority}` : ''}) **${task.title}** — ${task.description}${task.impact_reason ? ` (${task.impact_reason})` : ''}`
     ),
     '',
     `## 7. ${t('report.s7')}`,
@@ -202,6 +202,9 @@ export default function ExecutionReportPage() {
   };
 
   const report = reportData?.report;
+  const impactTracking = reportData?.impact_tracking;
+  const impactedTasks = impactTracking?.impacted_tasks || reportData?.impacted_tasks || [];
+  const impactedById = Object.fromEntries(impactedTasks.map((item) => [item.task_id, item]));
 
   return (
     <WorkspaceLayout>
@@ -472,42 +475,114 @@ export default function ExecutionReportPage() {
               {/* 6. Development Roadmap */}
               <section style={{ paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)' }}>
                 <SectionHeading number="6" title={tr('report.s6')} count={report.development_tasks.length} tr={tr} />
+                {impactTracking?.has_post_approval_changes && (
+                  <div
+                    style={{
+                      padding: '0.85rem 1.05rem',
+                      marginBottom: '0.9rem',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1.5px solid var(--accent-coral)',
+                      background: 'rgba(224, 93, 68, 0.05)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '0.6rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--accent-coral)', fontWeight: 700, fontSize: '0.92rem' }}>
+                      <AlertTriangle size={16} />
+                      <span>
+                        {tr('impact.changesDetected')} ({impactTracking.total_changes})
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                      {impactedTasks.map((it) => (
+                        <span key={it.task_id} className="badge badge-coral font-mono" style={{ fontSize: '0.75rem' }}>
+                          {it.task_id}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div style={{ display: 'grid', gap: '0.85rem' }}>
-                  {report.development_tasks.map((task) => (
-                    <div
-                      key={task.task_id}
-                      style={{
-                        padding: '0.95rem 1.15rem',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid var(--border-subtle)',
-                        background: 'var(--bg-canvas)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          <span className="font-mono" style={{ fontSize: '0.85rem', color: 'var(--accent-teal)', fontWeight: 700 }}>
-                            {task.task_id}
-                          </span>
-                          <strong style={{ fontSize: '1.02rem', color: 'var(--text-primary)' }}>{task.title}</strong>
-                          {task.priority && (
-                            <span className={task.priority === 'High' || task.priority === tr('priority.High') ? 'badge badge-coral' : 'badge badge-neutral'}>
-                              {tr(`priority.${task.priority}`) === `priority.${task.priority}` ? task.priority : tr(`priority.${task.priority}`)}
+                  {report.development_tasks.map((task) => {
+                    const fallbackImpact = impactedById[task.task_id];
+                    const isImpacted = Boolean(task.is_impacted || fallbackImpact);
+                    const impactReason = task.impact_reason || fallbackImpact?.reason;
+                    const impactChanges = task.impact_changes?.length
+                      ? task.impact_changes
+                      : fallbackImpact?.changes || [];
+
+                    return (
+                      <div
+                        key={task.task_id}
+                        style={{
+                          padding: '0.95rem 1.15rem',
+                          borderRadius: 'var(--radius-sm)',
+                          border: isImpacted
+                            ? '1.5px solid var(--accent-coral)'
+                            : '1px solid var(--border-subtle)',
+                          background: isImpacted
+                            ? 'rgba(224, 93, 68, 0.04)'
+                            : 'var(--bg-canvas)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                            <span className="font-mono" style={{ fontSize: '0.85rem', color: isImpacted ? 'var(--accent-coral)' : 'var(--accent-teal)', fontWeight: 700 }}>
+                              {task.task_id}
+                            </span>
+                            <strong style={{ fontSize: '1.02rem', color: 'var(--text-primary)' }}>{task.title}</strong>
+                            {task.priority && (
+                              <span className={task.priority === 'High' || task.priority === tr('priority.High') ? 'badge badge-coral' : 'badge badge-neutral'}>
+                                {tr(`priority.${task.priority}`) === `priority.${task.priority}` ? task.priority : tr(`priority.${task.priority}`)}
+                              </span>
+                            )}
+                            {isImpacted && (
+                              <span className="badge badge-coral" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                                <AlertTriangle size={12} />
+                                {tr('impact.taskBadge')}
+                              </span>
+                            )}
+                          </div>
+                          {task.dependencies?.length > 0 && (
+                            <span className="font-mono" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                              {tr('report.dependsOn')}: {task.dependencies.join(', ')}
                             </span>
                           )}
                         </div>
-                        {task.dependencies?.length > 0 && (
-                          <span className="font-mono" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                            {tr('report.dependsOn')}: {task.dependencies.join(', ')}
-                          </span>
+                        {task.description && (
+                          <div style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', marginTop: '0.35rem', lineHeight: 1.5 }}>
+                            {task.description}
+                          </div>
+                        )}
+                        {isImpacted && (impactChanges.length > 0 || impactReason) && (
+                          <div
+                            style={{
+                              marginTop: '0.55rem',
+                              padding: '0.55rem 0.8rem',
+                              borderRadius: 'var(--radius-sm)',
+                              background: '#FFFFFF',
+                              border: '1px solid rgba(224, 93, 68, 0.28)',
+                              fontSize: '0.85rem',
+                              color: 'var(--text-primary)',
+                              display: 'grid',
+                              gap: '0.25rem',
+                            }}
+                          >
+                            {impactChanges.length > 0 ? (
+                              impactChanges.map((chg, ci) => (
+                                <div key={ci}>• {chg.summary}</div>
+                              ))
+                            ) : (
+                              <div>• {impactReason}</div>
+                            )}
+                          </div>
                         )}
                       </div>
-                      {task.description && (
-                        <div style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', marginTop: '0.35rem', lineHeight: 1.5 }}>
-                          {task.description}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
 

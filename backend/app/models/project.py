@@ -99,6 +99,11 @@ class Project(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
+    requirement_baseline: Mapped["RequirementBaseline | None"] = relationship(
+        back_populates="project",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
 
 
 class Requirement(Base):
@@ -112,6 +117,7 @@ class Requirement(Base):
     )
     requirement_text: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[str] = mapped_column(String(50), nullable=False)
+    priority: Mapped[str] = mapped_column(String(20), nullable=False, default="Medium")
     validation_status: Mapped[str] = mapped_column(String(50), nullable=False)
     supporting_evidence: Mapped[str] = mapped_column(Text, nullable=False)
     validation_reason: Mapped[str] = mapped_column(Text, nullable=False)
@@ -350,3 +356,28 @@ class ExecutionReport(Base):
     )
 
     project: Mapped["Project"] = relationship(back_populates="execution_report")
+
+
+class RequirementBaseline(Base):
+    """ORM model storing the approved/signed-off requirement baseline snapshot for impact tracking."""
+
+    __tablename__ = "requirement_baselines"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    signed_off_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    snapshot_json: Mapped[str] = mapped_column(Text, nullable=False)
+    approved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
+    )
+
+    project: Mapped["Project"] = relationship(back_populates="requirement_baseline")

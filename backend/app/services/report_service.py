@@ -7,14 +7,25 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database.repository import get_project_analysis_data
-from app.forms.response_service import get_project_form_responses
+from app.extraction.extractor import extract_requirements
+from app.forms.response_service import get_project_form_responses, split_answer_clauses
 from app.models.project import ExecutionReport
 from app.nlp.localization import localize_report_dict, normalize_lang_code
+from app.nlp.preprocessing import (
+    derive_project_title,
+    preprocess_description,
+    strip_chat_headers_and_greetings,
+)
 from app.schemas.project import (
     ExecutionReportResponse,
     ExecutionReportSections,
 )
+from app.services.impact_service import (
+    annotate_report_tasks_with_impact,
+    get_project_impact_tracking,
+)
 from app.services.reanalysis_service import (
+    _content_tokens as _reanalysis_content_tokens,
     get_latest_reanalysis,
     interpret_answer_in_context,
     run_post_clarification_reanalysis,
@@ -73,7 +84,7 @@ _PERFORMANCE_RELIABILITY_NFR_PATTERN = re.compile(
 )
 
 _UI_DESIGN_PATTERN = re.compile(
-    r"\b(?:dark mode|light mode|minimalist|theme|color|palette|layout|mobile-?friendly|responsive|ui|ux|design|branding|logo|font)\b",
+    r"\b(?:dark mode|light mode|minimalist|theme|color|palette|layout|mobile-?friendly|responsive|ui|ux|design|branding|logo|font|visual\s+style|visual\s+design|warm\s+and\s+welcoming|bold\s+and\s+modern|clean\s+and\s+minimalist|brand\s+or\s+logo)\b",
     re.IGNORECASE,
 )
 
@@ -153,16 +164,20 @@ def _is_duplicate_text(candidate: str, seen_texts: set[str], seen_token_sets: li
 
 def _extract_explicit_integrations(
     evidence_sources: list[tuple[str, str]],
+    retracted_features: list[str] | None = None,
 ) -> list[dict[str, str]]:
     """Identify payment methods and external service integrations from client text."""
     found: list[dict[str, str]] = []
     seen: set[str] = set()
+    retracted_lower = {r.strip().lower() for r in (retracted_features or []) if r and r.strip()}
 
     for name, label in _KNOWN_INTEGRATIONS:
+        key = name.lower()
+        if key in retracted_lower or any(key in r or r in key for r in retracted_lower):
+            continue
         pattern = re.compile(rf"\b{re.escape(name)}\b", re.IGNORECASE)
         for text, source_label in evidence_sources:
             if pattern.search(text):
-                key = name.lower()
                 if key not in seen:
                     seen.add(key)
                     found.append(
@@ -176,6 +191,30 @@ def _extract_explicit_integrations(
     return found
 
 
+_REPORT_META_INTRO_RE = re.compile(
+    r"^(?:sharing\s+(?:[a-z]+\s+){0,2}(?:notes|minutes|updates?|summary|recap)\s+from\s+(?:our|the|a)\s+[^.!?\n]{1,60}?\bfor\s+(?:the\s+)?|"
+    r"here\s+(?:are|is)\s+(?:[a-z]+\s+){0,2}(?:notes|minutes|recap)\s+(?:from|for)\s+[^.!?\n]{1,60}?[:,—–-]\s*|"
+    r"following\s+up\s+on\s+[^.!?\n]{1,60}?[:,—–-]\s*)",
+    re.IGNORECASE,
+)
+
+
+def _strip_report_meta_intro(text: str) -> str:
+    cleaned = strip_chat_headers_and_greetings((text or "").strip())
+    return _REPORT_META_INTRO_RE.sub("", cleaned).strip(" .,:-–—")
+
+
+def _base_pending_question(text: str) -> str:
+    """Normalize a pending question string to its base prompt for deduplication."""
+    cleaned = re.sub(
+        r"\s*\((?:Pending\s+client\s+confirmation|follow\s+up\s+on\s+remaining/excluded\s+scope|Details|conditional_approval|deferred|evasive|vague|contradictory)\s*:.*?\)\s*$",
+        "",
+        (text or "").strip(),
+        flags=re.IGNORECASE,
+    )
+    return re.sub(r"\s+", " ", cleaned).strip().lower()
+
+
 def _build_concise_overview(
     project_name: str | None,
     original_description: str,
@@ -185,13 +224,39 @@ def _build_concise_overview(
     tech_count: int,
     nfr_count: int = 0,
     pending_count: int = 0,
+    cleaned_summary_source: str | None = None,
+    functional_reqs: list[dict[str, Any]] | None = None,
 ) -> str:
     """Build a concise 1-2 sentence executive overview without repeating the full brief."""
-    first_sentence = re.split(r"(?<=[.!?])\s+", original_description.strip())[0].strip()
+    summary_base = _strip_report_meta_intro(
+        cleaned_summary_source.strip()
+        if cleaned_summary_source and cleaned_summary_source.strip()
+        else original_description.strip()
+    )
+    first_sentence = re.split(r"(?<=[.!?])\s+|\n+", summary_base)[0].strip() if summary_base else ""
     if len(first_sentence) > 140:
         first_sentence = first_sentence[:137].rstrip() + "..."
-    lead = business_reqs[0]["statement"] if business_reqs else first_sentence
-    title_prefix = f"{project_name}: " if project_name else ""
+    valid_business = [
+        b["statement"]
+        for b in business_reqs
+        if b.get("statement") and not _REPORT_META_INTRO_RE.match(str(b["statement"]).strip())
+    ]
+    valid_func = [
+        f["statement"]
+        for f in (functional_reqs or [])
+        if f.get("statement") and not f.get("is_excluded")
+    ]
+    lead = (
+        valid_business[0]
+        if valid_business
+        else (valid_func[0] if valid_func else (first_sentence or "Project execution blueprint"))
+    )
+    clean_proj_name = _strip_report_meta_intro(project_name or "") if project_name else ""
+    if clean_proj_name and "—" in clean_proj_name:
+        short_name = clean_proj_name.split("—", 1)[0].strip()
+        if short_name and len(short_name.split()) <= 4:
+            clean_proj_name = short_name
+    title_prefix = f"{clean_proj_name}: " if clean_proj_name else ""
     parts = [f"{title_prefix}{lead.rstrip('.')}."]
     scope_bits: list[str] = []
     if functional_count:
@@ -237,10 +302,18 @@ def _extract_explicit_technologies(
 
 
 def _serialize_report(
-    record: ExecutionReport, output_language: str = "en"
+    record: ExecutionReport,
+    output_language: str = "en",
+    db: Session | None = None,
 ) -> ExecutionReportResponse:
     """Convert a persisted ExecutionReport ORM object into its localized Pydantic response."""
     raw_sections = json.loads(record.report_json)
+    impact_tracking = get_project_impact_tracking(db, record.project_id) if db is not None else None
+    if impact_tracking and impact_tracking.get("has_post_approval_changes"):
+        raw_sections["development_tasks"] = annotate_report_tasks_with_impact(
+            list(raw_sections.get("development_tasks") or []),
+            impact_tracking,
+        )
     localized_dict = localize_report_dict(raw_sections, normalize_lang_code(output_language))
     sections = ExecutionReportSections.model_validate(localized_dict)
     return ExecutionReportResponse(
@@ -253,6 +326,8 @@ def _serialize_report(
         created_at=record.created_at,
         updated_at=record.updated_at,
         report=sections,
+        impact_tracking=impact_tracking,
+        impacted_tasks=list((impact_tracking or {}).get("impacted_tasks") or []),
     )
 
 
@@ -298,6 +373,20 @@ def generate_execution_report(
         except LookupError:
             reanalysis = None
 
+    preprocessed_brief = preprocess_description(project.original_description)
+    effective_extracted = extract_requirements(preprocessed_brief)
+    retracted_features: list[str] = list(effective_extracted.get("retracted_features") or [])
+    active_brief_statements = [
+        r["statement"]
+        for r in (effective_extracted.get("requirements") or [])
+        if r.get("statement")
+    ]
+    cleaned_summary_source = (
+        active_brief_statements[0]
+        if active_brief_statements
+        else preprocessed_brief.get("cleaned_text", "")
+    )
+
     functional_reqs: list[dict[str, Any]] = []
     non_functional_reqs: list[dict[str, Any]] = []
     infrastructure_reqs: list[dict[str, Any]] = []
@@ -308,9 +397,20 @@ def generate_execution_report(
     seen_ui: set[str] = set()
     seen_req_texts: set[str] = set()
     seen_req_token_sets: list[set[str]] = []
-    evidence_sources: list[tuple[str, str]] = [
-        (project.original_description, f"Original description: {project.original_description}")
-    ]
+    evidence_sources: list[tuple[str, str]] = (
+        [
+            (r["statement"], f"Original brief: {r['source_sentence']}")
+            for r in (effective_extracted.get("requirements") or [])
+            if r.get("statement")
+        ]
+        if effective_extracted.get("requirements")
+        else [
+            (
+                preprocessed_brief.get("cleaned_text") or project.original_description,
+                f"Original description: {preprocessed_brief.get('cleaned_text') or project.original_description}",
+            )
+        ]
+    )
 
     def _maybe_add_ui(text: str, evidence: str) -> None:
         if _UI_DESIGN_PATTERN.search(text):
@@ -379,8 +479,10 @@ def generate_execution_report(
                     )
 
         for conf in reanalysis.newly_confirmed_requirements:
-            # Skip items that already elaborated an existing requirement in updated_requirements
-            if conf.get("is_elaboration") or conf.get("related_requirement_id") is not None:
+            # Skip items that already elaborated an existing requirement, unless it is a UI/UX direction
+            if conf.get("category") != "UI/UX" and (
+                conf.get("is_elaboration") or conf.get("related_requirement_id") is not None
+            ):
                 continue
             actionable_stmt, is_excluded = _to_actionable_requirement(
                 conf.get("normalized_statement") or conf["statement"]
@@ -395,14 +497,18 @@ def generate_execution_report(
             _route_requirement(conf.get("category") or "Functional", entry)
 
         for ref in reanalysis.client_response_references:
+            parsed_ref = split_answer_clauses(str(ref.get("answer") or ""))
+            if not parsed_ref["has_substantive"]:
+                continue
+            subst_text = parsed_ref["substantive_answer"]
             evidence_sources.append(
                 (
-                    f"{ref['question_text']} {ref['answer']}",
-                    f"Client response #{ref['response_id']}: {ref['answer']}",
+                    f"{ref['question_text']} {subst_text}",
+                    f"Client response #{ref['response_id']}: {subst_text}",
                 )
             )
             _maybe_add_ui(
-                ref["answer"],
+                subst_text,
                 f"Client response #{ref['response_id']} to '{ref['question_text']}'",
             )
 
@@ -461,34 +567,99 @@ def generate_execution_report(
         ]
 
     explicit_techs = _extract_explicit_technologies(evidence_sources)
-    explicit_integrations = _extract_explicit_integrations(evidence_sources)
+    explicit_integrations = _extract_explicit_integrations(
+        evidence_sources,
+        retracted_features=retracted_features,
+    )
 
-    # Deduplicate pending client decisions: remove already-answered questions ONLY when unconditionally confirmed
-    answered_q_texts = {
-        ref["question_text"].strip().lower()
-        for ref in (reanalysis.client_response_references if reanalysis is not None else [])
-        if ref.get("answer")
-        and (ref.get("reply_classification") or {}).get("is_unconditional", True)
+    # Deduplicate pending client decisions: remove ONLY fully-resolved, unconditional answers and rejected questions
+    rejected_q_texts = {
+        q.question_text.strip().lower()
+        for q in initial_questions
+        if (q.status or "").strip().lower() == "rejected"
     }
+    rejected_q_tokens = [
+        _reanalysis_content_tokens(q.question_text)
+        for q in initial_questions
+        if (q.status or "").strip().lower() == "rejected"
+    ]
+
+    def _matches_rejected(text: str) -> bool:
+        norm = text.strip().lower()
+        if not norm:
+            return False
+        if norm in rejected_q_texts:
+            return True
+        tokens = _reanalysis_content_tokens(norm)
+        if tokens:
+            for r_tok in rejected_q_tokens:
+                if r_tok and len(tokens & r_tok) / max(len(tokens), len(r_tok)) >= 0.75:
+                    return True
+        return False
+
+    fully_answered_q_texts: set[str] = set()
+    answered_token_sets: list[set[str]] = []
+    if reanalysis is not None:
+        for ref in reanalysis.client_response_references:
+            parsed_ref = split_answer_clauses(str(ref.get("answer") or ""))
+            is_uncond = (ref.get("reply_classification") or {}).get("is_unconditional", True)
+            if parsed_ref["has_substantive"] and not parsed_ref["has_conditional"] and is_uncond:
+                base_ans_q = _base_pending_question(ref["question_text"])
+                fully_answered_q_texts.add(base_ans_q)
+                tok = _reanalysis_content_tokens(base_ans_q)
+                if tok:
+                    answered_token_sets.append(tok)
+
+    def _is_already_seen_or_answered(q_str: str, seen_bases: set[str], seen_tokens: list[set[str]]) -> bool:
+        base = _base_pending_question(q_str)
+        if not base or base in fully_answered_q_texts or base in seen_bases:
+            return True
+        toks = _reanalysis_content_tokens(base)
+        if toks:
+            if any(len(toks & ans_t) / max(len(toks), len(ans_t)) >= 0.78 for ans_t in answered_token_sets):
+                return True
+            if any(len(toks & prev_t) / max(len(toks), len(prev_t)) >= 0.78 for prev_t in seen_tokens):
+                return True
+        return False
+
     deduped_unanswered: list[dict[str, Any]] = []
     seen_pending_texts: set[str] = set()
+    seen_pending_token_sets: list[set[str]] = []
     for q in unresolved_questions:
-        q_str = str(q.get("question") or q.get("statement") or "").strip()
-        q_norm = q_str.lower()
-        if not q_norm or q_norm in answered_q_texts or q_norm in seen_pending_texts:
+        if str(q.get("status") or "").strip().lower() == "rejected":
             continue
-        seen_pending_texts.add(q_norm)
+        q_str = str(q.get("question") or q.get("statement") or "").strip()
+        if (
+            not q_str
+            or _is_already_seen_or_answered(q_str, seen_pending_texts, seen_pending_token_sets)
+            or _matches_rejected(q_str)
+        ):
+            continue
+        base_q = _base_pending_question(q_str)
+        seen_pending_texts.add(base_q)
+        toks = _reanalysis_content_tokens(base_q)
+        if toks:
+            seen_pending_token_sets.append(toks)
         deduped_unanswered.append(q)
 
     deduped_missing: list[dict[str, Any]] = []
     seen_missing_cats: set[str] = set()
     for m in remaining_missing:
         cat = str(m.get("category") or "").strip()
-        sugg = str(m.get("suggested_question") or "").strip().lower()
-        if cat.lower() in seen_missing_cats:
+        sugg = str(m.get("suggested_question") or "").strip()
+        if cat.lower() in seen_missing_cats and cat.lower() not in {"conflicting requirements", "conditional dependency"}:
             continue
-        if sugg and sugg in seen_pending_texts:
+        if sugg and (
+            _is_already_seen_or_answered(sugg, seen_pending_texts, seen_pending_token_sets)
+            or _matches_rejected(sugg)
+        ):
             continue
+        if sugg:
+            base_s = _base_pending_question(sugg)
+            seen_pending_texts.add(base_s)
+            toks = _reanalysis_content_tokens(base_s)
+            if toks:
+                seen_pending_token_sets.append(toks)
         seen_missing_cats.add(cat.lower())
         deduped_missing.append(m)
 
@@ -497,10 +668,22 @@ def generate_execution_report(
     resolved_proj_name = (
         project_name.strip()
         if project_name and project_name.strip()
-        else project.name
+        else derive_project_title(project.original_description, project.name)
     )
+    resolved_proj_name = _strip_report_meta_intro(
+        derive_project_title(project.original_description, resolved_proj_name)
+    )
+    if resolved_proj_name and "—" in resolved_proj_name:
+        short_title = resolved_proj_name.split("—", 1)[0].strip()
+        if short_title and len(short_title.split()) <= 4:
+            resolved_proj_name = short_title
+    clean_business_context = [
+        b["statement"]
+        for b in business_reqs
+        if b.get("statement") and not _REPORT_META_INTRO_RE.match(str(b["statement"]).strip())
+    ]
     project_overview = {
-        "project_name": project_name.strip() if project_name and project_name.strip() else None,
+        "project_name": (resolved_proj_name or (project_name.strip() if project_name and project_name.strip() else None)),
         "summary": _build_concise_overview(
             project_name=resolved_proj_name,
             original_description=project.original_description,
@@ -510,8 +693,10 @@ def generate_execution_report(
             tech_count=len(infrastructure_reqs) + len(explicit_techs) + len(technical_reqs) + len(explicit_integrations),
             nfr_count=len(non_functional_reqs),
             pending_count=len(deduped_unanswered) + len(deduped_missing),
+            cleaned_summary_source=cleaned_summary_source,
+            functional_reqs=active_functional,
         ),
-        "business_context": [b["statement"] for b in business_reqs],
+        "business_context": clean_business_context,
     }
 
     # 2. Features to Implement
@@ -808,7 +993,7 @@ def generate_execution_report(
         db.rollback()
         raise RuntimeError("Failed to persist project execution report.") from exc
 
-    return _serialize_report(record, output_language=target_lang)
+    return _serialize_report(record, output_language=target_lang, db=db)
 
 
 def get_project_report(
@@ -835,4 +1020,4 @@ def get_project_report(
         project.output_language = target_lang
         db.commit()
 
-    return _serialize_report(record, output_language=target_lang)
+    return _serialize_report(record, output_language=target_lang, db=db)

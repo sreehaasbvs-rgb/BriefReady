@@ -15,11 +15,12 @@ import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PageTransition } from '../components/motion/MotionPrimitives';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeQuestionCard } from '../i18n/localizeQuestion';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function FormGenerationPage() {
   const { projectId } = useParams();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [form, setForm] = useState(null);
   const [linkData, setLinkData] = useState(null);
   const [approvedCount, setApprovedCount] = useState(0);
@@ -293,32 +294,49 @@ export default function FormGenerationPage() {
               </p>
 
               <div style={{ display: 'grid', gap: '0.85rem' }}>
-                {form.questions.map((q) => (
-                  <div
-                    key={q.id}
-                    style={{
-                      padding: '1rem',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                        <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
-                          Q{q.display_order}
-                        </span>
-                        <span className={q.priority === 'High' ? 'badge badge-coral' : 'badge badge-neutral'}>
-                          {t(`priority.${q.priority || 'Medium'}Priority`)}
+                {form.questions.map((q) => {
+                  const localized = localizeQuestionCard(q, language);
+                  return (
+                    <div
+                      key={q.id}
+                      style={{
+                        padding: '1rem',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--bg-canvas)',
+                        border: '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                          <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-primary)' }}>
+                            Q{q.display_order}
+                          </span>
+                          <span className={q.priority === 'High' ? 'badge badge-coral' : 'badge badge-neutral'}>
+                            {t(`priority.${q.priority || 'Medium'}Priority`)}
+                          </span>
+                        </div>
+                        <span className="badge badge-neutral">
+                          {t(`fieldType.${q.field_type}`) === `fieldType.${q.field_type}` ? q.field_type : t(`fieldType.${q.field_type}`)}
                         </span>
                       </div>
-                      <span className="badge badge-neutral">
-                        {t(`fieldType.${q.field_type}`) === `fieldType.${q.field_type}` ? q.field_type : t(`fieldType.${q.field_type}`)}
-                      </span>
+                      <div style={{ fontSize: '0.95rem', fontWeight: 500 }}>{localized.questionText}</div>
+                      {localized.options.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.55rem' }}>
+                          {localized.options.map((opt) => (
+                            <span
+                              key={opt.value}
+                              data-value={opt.value}
+                              className="badge badge-neutral"
+                              style={{ fontSize: '0.72rem' }}
+                            >
+                              {opt.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 500 }}>{q.question_text}</div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           </div>

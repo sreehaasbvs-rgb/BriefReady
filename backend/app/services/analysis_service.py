@@ -24,7 +24,7 @@ from app.nlp.localization import (
     localize_validation_reason,
     normalize_lang_code,
 )
-from app.nlp.preprocessing import preprocess_description
+from app.nlp.preprocessing import derive_project_title, preprocess_description
 from app.schemas.project import (
     ClarificationQuestionResponse,
     MissingInformationResponse,
@@ -59,10 +59,7 @@ def run_initial_analysis(
 
     # 2. Persist project and all analysis outputs in a single atomic transaction
     try:
-        cleaned_name = (project_name or "").strip()
-        if not cleaned_name:
-            single_line = " ".join(description.strip().split())
-            cleaned_name = single_line[:60] + ("..." if len(single_line) > 60 else "")
+        cleaned_name = derive_project_title(description, project_name)
 
         target_lang = normalize_lang_code(lang)
         norm_input_lang = (

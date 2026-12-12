@@ -16,6 +16,7 @@ import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PageTransition, editorialEase } from '../components/motion/MotionPrimitives';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeQuestionCard } from '../i18n/localizeQuestion';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 const FIELD_TYPES = [
@@ -41,7 +42,7 @@ const priorityBadgeClass = (priority) =>
 
 export default function QuestionEditorPage() {
   const { projectId } = useParams();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -283,13 +284,13 @@ export default function QuestionEditorPage() {
               onChange={(e) => setNewQuestionText(e.target.value)}
               placeholder={t('questions.customPlaceholder')}
             />
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <select
                 aria-label="New question field type"
                 value={newQuestionType}
                 onChange={(e) => setNewQuestionType(e.target.value)}
                 className="input-field"
-                style={{ width: '180px' }}
+                style={{ width: 'auto', minWidth: '190px', flex: '0 0 auto' }}
               >
                 {FIELD_TYPES.map((ft) => (
                   <option key={ft} value={ft}>{t(`fieldType.${ft}`) === `fieldType.${ft}` ? ft : t(`fieldType.${ft}`)}</option>
@@ -300,7 +301,7 @@ export default function QuestionEditorPage() {
                 value={newQuestionPriority}
                 onChange={(e) => setNewQuestionPriority(e.target.value)}
                 className="input-field"
-                style={{ width: '145px' }}
+                style={{ width: 'auto', minWidth: '180px', flex: '0 0 auto', paddingRight: '2rem' }}
               >
                 {PRIORITIES.map((p) => (
                   <option key={p} value={p}>{t(`priority.${p}Priority`) === `priority.${p}Priority` ? `${p} priority` : t(`priority.${p}Priority`)}</option>
@@ -312,7 +313,7 @@ export default function QuestionEditorPage() {
                 value={newQuestionReason}
                 onChange={(e) => setNewQuestionReason(e.target.value)}
                 placeholder={t('questions.reasonPlaceholder')}
-                style={{ flex: 1, minWidth: '200px', fontSize: '0.88rem' }}
+                style={{ flex: '1 1 220px', minWidth: '200px', fontSize: '0.88rem' }}
               />
               <button type="submit" className="btn-secondary" disabled={busyId === 'new'}>
                 <Plus size={15} />
@@ -342,6 +343,7 @@ export default function QuestionEditorPage() {
               {questions.map((q) => {
                 const isEditing = editingId === q.id;
                 const isBusy = busyId === q.id || busyId === 'all';
+                const localized = localizeQuestionCard(q, language);
                 return (
                   <motion.div
                     key={q.id}
@@ -392,12 +394,12 @@ export default function QuestionEditorPage() {
                           value={editingText}
                           onChange={(e) => setEditingText(e.target.value)}
                         />
-                        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
                           <select
                             value={editingType}
                             onChange={(e) => setEditingType(e.target.value)}
                             className="input-field"
-                            style={{ width: '180px' }}
+                            style={{ width: 'auto', minWidth: '190px', flex: '0 0 auto' }}
                           >
                             {FIELD_TYPES.map((ft) => (
                               <option key={ft} value={ft}>{t(`fieldType.${ft}`) === `fieldType.${ft}` ? ft : t(`fieldType.${ft}`)}</option>
@@ -407,7 +409,7 @@ export default function QuestionEditorPage() {
                             value={editingPriority}
                             onChange={(e) => setEditingPriority(e.target.value)}
                             className="input-field"
-                            style={{ width: '145px' }}
+                            style={{ width: 'auto', minWidth: '180px', flex: '0 0 auto', paddingRight: '2rem' }}
                           >
                             {PRIORITIES.map((p) => (
                               <option key={p} value={p}>{t(`priority.${p}Priority`)}</option>
@@ -447,13 +449,18 @@ export default function QuestionEditorPage() {
                     ) : (
                       <>
                         <p style={{ margin: '0 0 0.45rem', fontSize: '0.98rem', fontWeight: 500 }}>
-                          {q.question_text}
+                          {localized.questionText}
                         </p>
-                        {q.options && q.options.length > 0 && (
+                        {localized.options.length > 0 && (
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.55rem' }}>
-                            {q.options.map((opt) => (
-                              <span key={opt} className="badge badge-neutral" style={{ fontSize: '0.72rem' }}>
-                                {opt}
+                            {localized.options.map((opt) => (
+                              <span
+                                key={opt.value}
+                                data-value={opt.value}
+                                className="badge badge-neutral"
+                                style={{ fontSize: '0.72rem' }}
+                              >
+                                {opt.label}
                               </span>
                             ))}
                           </div>
@@ -462,7 +469,7 @@ export default function QuestionEditorPage() {
                     )}
 
                     <p style={{ margin: '0 0 1rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                      {t('common.reason')}: {q.reason}
+                      {t('common.reason')}: {localized.reason}
                     </p>
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>

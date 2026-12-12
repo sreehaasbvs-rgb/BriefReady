@@ -49,11 +49,81 @@ class RequirementResponse(BaseModel):
     project_id: int
     requirement_text: str
     category: str
+    priority: str = "Medium"
     validation_status: str
     supporting_evidence: str
     validation_reason: str
     source_language: str | None = None
     normalized_text: str | None = None
+
+
+class RequirementCreateRequest(BaseModel):
+    """Request schema for adding a requirement to a project."""
+
+    requirement_text: str = Field(..., min_length=1, max_length=2000)
+    category: str = Field(default="Functional", min_length=1, max_length=50)
+    priority: Literal["High", "Medium", "Low"] = "Medium"
+    validation_status: str = Field(default="Supported", min_length=1, max_length=50)
+    supporting_evidence: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("requirement_text")
+    @classmethod
+    def req_text_must_not_be_blank(cls, value: str) -> str:
+        return _validate_non_blank_question(value)
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def normalize_req_priority(cls, value: str) -> str:
+        return _normalize_priority_input(value) or "Medium"
+
+
+class RequirementUpdateRequest(BaseModel):
+    """Request schema for updating a requirement's text, category, priority, or status."""
+
+    requirement_text: str | None = Field(default=None, min_length=1, max_length=2000)
+    category: str | None = Field(default=None, min_length=1, max_length=50)
+    priority: Literal["High", "Medium", "Low"] | None = None
+    validation_status: str | None = Field(default=None, min_length=1, max_length=50)
+
+    @field_validator("requirement_text")
+    @classmethod
+    def req_text_optional_not_blank(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return _validate_non_blank_question(value)
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def normalize_req_priority(cls, value: str | None) -> str | None:
+        return _normalize_priority_input(value)
+
+
+class RequirementBaselineApproveRequest(BaseModel):
+    """Optional payload when approving/signing off a project's requirements baseline."""
+
+    signed_off_by: str | None = Field(default=None, max_length=120)
+
+
+class PostApprovalImpactResponse(BaseModel):
+    """Structured diff of post-approval requirement edits and affected T-01..T-05 tasks."""
+
+    has_baseline: bool = False
+    approved_at: str | None = None
+    signed_off_by: str | None = None
+    has_post_approval_changes: bool = False
+    total_changes: int = 0
+    diff: dict[str, list[dict[str, Any]]] = Field(
+        default_factory=lambda: {"added": [], "modified": [], "removed": []}
+    )
+    impacted_tasks: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class RequirementMutationResponse(BaseModel):
+    """Response returned after adding or editing a requirement, including task impact."""
+
+    requirement: RequirementResponse
+    impact_tracking: PostApprovalImpactResponse
+    impacted_tasks: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class MissingInformationResponse(BaseModel):
@@ -125,6 +195,7 @@ class ProjectAnalysisDataResponse(BaseModel):
     requirements: list[RequirementResponse]
     missing_information: list[MissingInformationResponse]
     clarification_questions: list[ClarificationQuestionResponse]
+    impact_tracking: PostApprovalImpactResponse | None = None
 
 
 def _validate_non_blank_question(value: str) -> str:
@@ -396,6 +467,8 @@ class ExecutionReportResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     report: ExecutionReportSections
+    impact_tracking: PostApprovalImpactResponse | None = None
+    impacted_tasks: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class UserSignupRequest(BaseModel):

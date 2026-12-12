@@ -11,6 +11,10 @@ __pycache__/
 # Local database files
 backend/*.db
 
+# Virtual environments
+.venv/
+**/.venv/
+
 # Vercel CLI link directory
 .vercel
 **/.vercel

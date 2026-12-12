@@ -10,11 +10,12 @@ import {
   StaggerItem,
 } from '../components/motion/MotionPrimitives';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeAnswerDisplay, localizeQuestionCard } from '../i18n/localizeQuestion';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function ClientResponsesPage() {
   const { projectId } = useParams();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -82,19 +83,26 @@ export default function ClientResponsesPage() {
           </div>
         ) : (
           <StaggerContainer style={{ display: 'grid', gap: '1rem' }}>
-            {responses.map((item) => (
+            {responses.map((item) => {
+              const localizedQ = localizeQuestionCard(item, language);
+              const localizedAnswer = localizeAnswerDisplay(item.answer, language);
+              const localizedFieldType =
+                t(`fieldType.${item.field_type}`) === `fieldType.${item.field_type}`
+                  ? item.field_type
+                  : t(`fieldType.${item.field_type}`);
+              return (
               <StaggerItem key={item.id}>
                 <div className="surface-panel" style={{ padding: '1.35rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
-                      {t('responses.responsePrefix')} #{item.id} · {t(`fieldType.${item.field_type}`) === `fieldType.${item.field_type}` ? item.field_type : t(`fieldType.${item.field_type}`)}
+                      {t('responses.responsePrefix')} #{item.id} · {localizedFieldType}
                     </span>
                     <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                       {new Date(item.submitted_at).toLocaleString()}
                     </span>
                   </div>
                   <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
-                    {item.question_text}
+                    {localizedQ.questionText}
                   </div>
                   <div
                     style={{
@@ -106,11 +114,12 @@ export default function ClientResponsesPage() {
                       fontWeight: 500,
                     }}
                   >
-                    {item.answer}
+                    {localizedAnswer}
                   </div>
                 </div>
               </StaggerItem>
-            ))}
+              );
+            })}
           </StaggerContainer>
         )}
       </PageTransition>

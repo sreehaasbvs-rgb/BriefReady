@@ -1,6 +1,7 @@
 import re
 from typing import Any
 
+from app.forms.response_service import is_decisive_v1_baseline_choice
 from app.nlp.multilingual import (
     _DEFER_RE,
     _UNCERTAIN_MODIFIER_RE,
@@ -176,13 +177,37 @@ def analyze_client_reply(
     )
     cleaned = re.sub(r"^other:\s*", "", effective, flags=re.IGNORECASE).strip()
 
-    # 1. Contradictory check (highest priority so conflicts are never silently confirmed)
-    contradiction = _detect_contradiction(
-        cleaned,
-        question_text,
-        original_description,
-        existing_requirements=existing_requirements,
-        prior_answers=prior_answers,
+    # 0. Explicit v1 baseline resolution choices (even when phrasing mentions Phase 2 toggle or "if approved")
+    if is_decisive_v1_baseline_choice(cleaned):
+        return {
+            "reply_type": "confirmed",
+            "is_unconditional": True,
+            "is_substantive": True,
+            "condition_text": None,
+            "deferred_item": None,
+            "approved_part": cleaned,
+            "excluded_part": None,
+            "contradiction_detail": None,
+            "follow_up_needed": False,
+            "explanation": "Client locked the v1 baseline path for this conditional dependency.",
+            "normalized_answer": cleaned,
+        }
+
+    # 1. Contradictory check (highest priority so conflicts are never silently confirmed; skip when answering a brief conflict itself)
+    is_conflict_question = any(
+        k in question_text.lower()
+        for k in ("conflicting notes", "conflicting rules", "which behavior should apply", "which approach should v1 use")
+    )
+    contradiction = (
+        None
+        if is_conflict_question
+        else _detect_contradiction(
+            cleaned,
+            question_text,
+            original_description,
+            existing_requirements=existing_requirements,
+            prior_answers=prior_answers,
+        )
     )
     if contradiction:
         return {

@@ -30,6 +30,17 @@ _REQ_PAYMENT_CONFLICT_PATTERN = re.compile(
     r"\b(?:must\s+pay|pay\s+via\s+checkout|accept\s+(?:online\s+)?payments?)\b",
     re.IGNORECASE,
 )
+_NO_OFFLINE_CONFLICT_PATTERN = re.compile(
+    r"\b(?:skip|disable|no|without|avoid|drop|omit)\s+"
+    r"(?:offline(?:\s+(?:storage|mode|support|caching|sync|queuing))?|local\s+caching)\b",
+    re.IGNORECASE,
+)
+_REQ_OFFLINE_CONFLICT_PATTERN = re.compile(
+    r"\b(?:zero\s+(?:cellular\s+)?signal|no\s+internet(?:\s+connection)?|"
+    r"offline\s+(?:support|mode|queuing|queue|storage|sync)|"
+    r"work\s+offline|when\s+there\s+is\s+no\s+internet)\b",
+    re.IGNORECASE,
+)
 
 _TOKEN_PATTERN = re.compile(r"[a-z0-9]+", re.IGNORECASE)
 
@@ -231,6 +242,16 @@ def validate_requirements(
                 item["status"] = "Needs Review"
                 item["explanation"] = (
                     "Requirement conflicts with another payment statement in the brief and requires client clarification."
+                )
+
+    has_no_offline = any(_NO_OFFLINE_CONFLICT_PATTERN.search(v["statement"]) for v in validated)
+    has_req_offline = any(_REQ_OFFLINE_CONFLICT_PATTERN.search(v["statement"]) for v in validated)
+    if has_no_offline and has_req_offline:
+        for item in validated:
+            if _NO_OFFLINE_CONFLICT_PATTERN.search(item["statement"]) or _REQ_OFFLINE_CONFLICT_PATTERN.search(item["statement"]):
+                item["status"] = "Needs Review"
+                item["explanation"] = (
+                    "Requirement conflicts with another offline/connectivity statement in the brief and requires client clarification."
                 )
 
     return {

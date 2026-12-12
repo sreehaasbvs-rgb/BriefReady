@@ -109,28 +109,30 @@ export function WorkspaceLayout({ children }) {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.45rem',
-                  fontSize: '1.0625rem',
+                  gap: '0.35rem',
+                  fontSize: '0.95rem',
                   color: 'rgba(255, 255, 255, 0.78)',
-                  overflow: 'hidden',
-                  paddingLeft: '0.9rem',
+                  overflowX: 'auto',
+                  scrollbarWidth: 'none',
+                  minWidth: 0,
+                  paddingLeft: '0.75rem',
                   borderLeft: '1px solid rgba(255, 255, 255, 0.22)',
                 }}
               >
                 <Link
                   to="/projects"
-                  style={{ color: 'rgba(255, 255, 255, 0.78)', fontWeight: 500, whiteSpace: 'nowrap' }}
+                  style={{ color: 'rgba(255, 255, 255, 0.78)', fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}
                 >
                   {t('nav.myProjects')}
                 </Link>
-                <ChevronRight size={15} color="rgba(255, 255, 255, 0.55)" />
-                <span className="font-mono" style={{ fontSize: '0.9375rem', color: '#F5C5B6', fontWeight: 600 }}>
+                <ChevronRight size={14} color="rgba(255, 255, 255, 0.55)" style={{ flexShrink: 0 }} />
+                <span className="font-mono" style={{ fontSize: '0.88rem', color: '#F5C5B6', fontWeight: 600, flexShrink: 0 }}>
                   #{effectiveId}
                 </span>
                 {currentStep && (
                   <>
-                    <ChevronRight size={15} color="rgba(255, 255, 255, 0.55)" />
-                    <span style={{ color: '#FFFFFF', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    <ChevronRight size={14} color="rgba(255, 255, 255, 0.55)" style={{ flexShrink: 0 }} />
+                    <span style={{ color: '#FFFFFF', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {t(`nav.step.${currentStep.key}`)}
                     </span>
                   </>
@@ -356,7 +358,9 @@ export function WorkspaceLayout({ children }) {
                     >
                       {isCompleted ? <Check size={14} /> : `${idx + 1}`}
                     </span>
-                    <span style={{ position: 'relative', zIndex: 1 }}>{t(`nav.step.${step.key}`)}</span>
+                    <span style={{ position: 'relative', zIndex: 1, minWidth: 0, overflowWrap: 'break-word', lineHeight: 1.28 }}>
+                      {t(`nav.step.${step.key}`)}
+                    </span>
                   </NavLink>
                 );
               })}
@@ -373,7 +377,15 @@ export function WorkspaceLayout({ children }) {
                     key={step.key}
                     to={`/projects/${effectiveId}/${step.key}`}
                     className={isActive ? 'btn-primary' : 'btn-secondary'}
-                    style={{ padding: '0.45rem 0.9rem', fontSize: '0.95rem', whiteSpace: 'nowrap', borderRadius: '999px' }}
+                    style={{
+                      padding: '0.36rem 0.68rem',
+                      fontSize: '0.84rem',
+                      lineHeight: 1.25,
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                      minHeight: 'auto',
+                      borderRadius: '999px',
+                    }}
                   >
                     {t(`nav.step.${step.key}`)}
                   </NavLink>

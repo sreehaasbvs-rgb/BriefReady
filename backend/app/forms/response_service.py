@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 from sqlalchemy import select
@@ -7,6 +8,170 @@ from sqlalchemy.orm import Session, selectinload
 from app.forms.form_generator import get_project_form
 from app.forms.link_service import get_public_form_by_token
 from app.models.project import ClarificationForm, ClientResponse, FormQuestion
+
+_CONDITIONAL_OR_UNCERTAIN_CLAUSE_RE = re.compile(
+    r"\b(?:"
+    r"not\s+sure(?:\s+yet)?|unsure|tbd|to\s+be\s+decided|idk|don'?t\s+know|do\s+not\s+know|"
+    r"maybe|perhaps|possibly|probably|depends(?:\s+on)?|only\s+if|if\s+budget\s+allows|"
+    r"(?:fit|fits)\s+(?:in|inside|within)\s+(?:our|the)?\s*budget|inside\s+(?:our|the)\s+budget|"
+    r"within\s+(?:our|the)\s+budget|budget\s+allows|phase\s*2|next\s+phase|decide\s+later|"
+    r"later\s+phase|tarvatha|chuddam|baad\s+mein|might\s+(?:add|need|want)|could\s+be\s+added|"
+    r"tentative|pending\s+confirmation"
+    r")\b",
+    re.IGNORECASE,
+)
+_DECISIVE_V1_BASELINE_RE = re.compile(
+    r"\b(?:"
+    r"lock\s+(?:the\s+)?fallback|ship\s+fallback\s+in\s+v1|launch\s+v1\s+with\s+a\s+manual\s+fallback|"
+    r"plan\s+v1\s+around\s+primary|include\s+in\s+v1\s+once\s+dependency|"
+    r"as\s+(?:the\s+)?v1\s+baseline|for\s+(?:the\s+)?v1\s+baseline|"
+    r"lock\s+.{3,80}?\s+(?:for|as)\s+(?:the\s+)?v1(?:\s+baseline)?"
+    r")\b",
+    re.IGNORECASE,
+)
+_HEDGED_UNCERTAIN_MARKER_RE = re.compile(
+    r"\b(?:not\s+sure(?:\s+yet)?|unsure|tbd|to\s+be\s+decided|maybe|perhaps|possibly|probably|"
+    r"if\s+budget\s+allows|decide\s+later|tentative)\b",
+    re.IGNORECASE,
+)
+_BARE_UNCLEAR_REPLY_RE = re.compile(
+    r"^(?:not\s+sure(?:\s+yet)?|unsure|tbd|to\s+be\s+decided|idk|don'?t\s+know|do\s+not\s+know|"
+    r"maybe|later|chuddam|probably|depends|n/a|none|unknown)\.?$",
+    re.IGNORECASE,
+)
+_DETAILS_SUFFIX_SPLIT_RE = re.compile(r"^(.*?)\s*\(Details:\s*(.+)\)\s*$", re.IGNORECASE)
+_CLAUSE_CONJUNCTION_SPLIT_RE = re.compile(
+    r",\s+(?:but|however|although|yet)\s+"
+    r"|,\s+and\s+(?=(?:maybe|possibly|probably|perhaps|only\s+if|if\b|we\b|they\b|it\b|whatsapp\b|sms\b|email\b|cod\b))",
+    re.IGNORECASE,
+)
+
+
+def is_decisive_v1_baseline_choice(text: str) -> bool:
+    """Return True for explicit conditional-baseline lock-in choices (e.g. 'Ship fallback in v1... Phase 2')."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return False
+    return bool(_DECISIVE_V1_BASELINE_RE.search(cleaned)) and not bool(
+        _HEDGED_UNCERTAIN_MARKER_RE.search(cleaned)
+    )
+
+
+def is_conditional_or_uncertain_clause(clause: str) -> bool:
+    """Return True if a clause contains 'Not sure yet' or conditional/hedged markers."""
+    cleaned = (clause or "").strip()
+    if not cleaned:
+        return True
+    if is_decisive_v1_baseline_choice(cleaned):
+        return False
+    if _BARE_UNCLEAR_REPLY_RE.match(cleaned):
+        return True
+    return bool(_CONDITIONAL_OR_UNCERTAIN_CLAUSE_RE.search(cleaned))
+
+
+def _split_text_into_clauses(text: str) -> list[str]:
+    """Split free-text answers or multi-option replies at sentence and clause boundaries."""
+    if not text or not text.strip():
+        return []
+    clauses: list[str] = []
+    # 1. Sentence boundaries and semicolons/newlines
+    primary_parts = re.split(r"(?<=[.!?])\s+|\s*;\s*|\n+", text.strip())
+    for part in primary_parts:
+        sub = part.strip()
+        if not sub:
+            continue
+        # 2. Split comma-joined multiple-choice items only when an unclear option is mixed in
+        comma_tokens = [tok.strip() for tok in sub.split(",") if tok.strip()]
+        if len(comma_tokens) > 1 and any(
+            _BARE_UNCLEAR_REPLY_RE.match(re.sub(r"^other:\s*", "", t, flags=re.IGNORECASE))
+            for t in comma_tokens
+        ):
+            for tok in comma_tokens:
+                cleaned_tok = re.sub(r"^other:\s*", "", tok, flags=re.IGNORECASE).strip()
+                if cleaned_tok:
+                    clauses.append(cleaned_tok)
+            continue
+
+        # 3. Contrastive or conditional conjunctions inside a sentence
+        for chunk in _CLAUSE_CONJUNCTION_SPLIT_RE.split(sub):
+            cleaned_chunk = re.sub(r"^other:\s*", "", chunk.strip(), flags=re.IGNORECASE).strip()
+            if cleaned_chunk:
+                clauses.append(cleaned_chunk)
+    return clauses
+
+
+def split_answer_clauses(answer: str) -> dict[str, Any]:
+    """Split a normalized client answer (and Details note) into substantive vs conditional clauses."""
+    raw = (answer or "").strip()
+    if not raw:
+        return {
+            "substantive_clauses": [],
+            "conditional_clauses": [],
+            "substantive_main": [],
+            "substantive_details": [],
+            "substantive_answer": "",
+            "has_substantive": False,
+            "has_conditional": False,
+        }
+
+    details_match = _DETAILS_SUFFIX_SPLIT_RE.match(raw)
+    if details_match:
+        main_raw = details_match.group(1).strip()
+        details_raw = details_match.group(2).strip()
+    else:
+        main_raw = raw
+        details_raw = ""
+
+    main_clauses = _split_text_into_clauses(main_raw)
+    details_clauses = _split_text_into_clauses(details_raw)
+
+    substantive_main: list[str] = []
+    substantive_details: list[str] = []
+    conditional_clauses: list[str] = []
+
+    for c in main_clauses:
+        if is_conditional_or_uncertain_clause(c):
+            conditional_clauses.append(c)
+        else:
+            substantive_main.append(c)
+
+    for c in details_clauses:
+        if is_conditional_or_uncertain_clause(c):
+            conditional_clauses.append(c)
+        else:
+            substantive_details.append(c)
+
+    substantive_clauses = substantive_main + substantive_details
+
+    def _join_clauses(items: list[str]) -> str:
+        if not items:
+            return ""
+        if len(items) == 1:
+            return items[0]
+        if any(i.endswith((".", "!", "?")) for i in items[:-1]):
+            return " ".join(items)
+        return ", ".join(items)
+
+    main_joined = _join_clauses(substantive_main)
+    details_joined = _join_clauses(substantive_details)
+    if main_joined and details_joined:
+        substantive_answer = f"{main_joined} (Details: {details_joined})"
+    elif main_joined:
+        substantive_answer = main_joined
+    elif details_joined:
+        substantive_answer = details_joined
+    else:
+        substantive_answer = ""
+
+    return {
+        "substantive_clauses": substantive_clauses,
+        "conditional_clauses": conditional_clauses,
+        "substantive_main": substantive_main,
+        "substantive_details": substantive_details,
+        "substantive_answer": substantive_answer,
+        "has_substantive": bool(substantive_clauses),
+        "has_conditional": bool(conditional_clauses),
+    }
 
 
 def _normalize_answer(

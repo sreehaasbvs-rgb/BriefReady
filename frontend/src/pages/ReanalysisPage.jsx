@@ -7,11 +7,17 @@ import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PageTransition } from '../components/motion/MotionPrimitives';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  localizeAnswerDisplay,
+  localizeEvidenceText,
+  localizeQuestionCard,
+  localizeQuestionReason,
+} from '../i18n/localizeQuestion';
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 
 export default function ReanalysisPage() {
   const { projectId } = useParams();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [reanalysis, setReanalysis] = useState(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
@@ -119,13 +125,13 @@ export default function ReanalysisPage() {
                     <div key={item.id} className="surface-panel" style={{ padding: '1.2rem', borderColor: 'var(--accent-teal-border)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                         <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
-                          {item.id} · {item.category}
+                          {item.id} · {t(`category.${item.category}`) === `category.${item.category}` ? item.category : t(`category.${item.category}`)}
                         </span>
                         <StatusBadge status={item.status} />
                       </div>
                       <p style={{ margin: '0 0 0.45rem', fontWeight: 500 }}>{item.statement}</p>
                       <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                        Evidence: {item.supporting_evidence}
+                        {t('requirements.evidence')}: {localizeEvidenceText(item.supporting_evidence, language)}
                       </div>
                     </div>
                   ))}
@@ -186,12 +192,61 @@ export default function ReanalysisPage() {
                     </div>
                     <p style={{ margin: '0 0 0.4rem', fontWeight: 500 }}>{req.requirement_text}</p>
                     <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                      {t('requirements.evidence')}: “{req.supporting_evidence}”
+                      {t('requirements.evidence')}: “{localizeEvidenceText(req.supporting_evidence, language)}”
                     </div>
+                    {req.validation_reason && (
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
+                        {localizeQuestionReason(req.validation_reason, language)}
+                      </div>
+                    )}
+                    {req.client_clarification && (
+                      <div style={{ fontSize: '0.82rem', color: 'var(--accent-teal)', marginTop: '0.35rem', fontWeight: 500 }}>
+                        {t('responses.answerLabel')}: {localizeAnswerDisplay(req.client_clarification, language)}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
             </section>
+
+            {/* Follow-up Clarification Questions (if any remain after reanalysis) */}
+            {Array.isArray(reanalysis.updated_clarification_questions) &&
+              reanalysis.updated_clarification_questions.length > 0 && (
+                <section>
+                  <h2 style={{ margin: '0 0 0.9rem', fontSize: '1.12rem', fontWeight: 600 }}>
+                    {t('analysis.clarificationQuestions')} ({reanalysis.updated_clarification_questions.length})
+                  </h2>
+                  <div style={{ display: 'grid', gap: '0.85rem' }}>
+                    {reanalysis.updated_clarification_questions.map((q) => {
+                      const localizedQ = localizeQuestionCard(q, language);
+                      return (
+                        <div key={q.id || localizedQ.questionText} className="surface-panel" style={{ padding: '1.15rem' }}>
+                          <div style={{ fontWeight: 500, marginBottom: '0.35rem' }}>{localizedQ.questionText}</div>
+                          {localizedQ.options.length > 0 && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.4rem' }}>
+                              {localizedQ.options.map((opt) => (
+                                <span
+                                  key={opt.value}
+                                  data-value={opt.value}
+                                  className="badge badge-neutral"
+                                  style={{ fontSize: '0.72rem' }}
+                                >
+                                  {opt.label}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {localizedQ.reason && (
+                            <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                              {t('common.reason')}: {localizedQ.reason}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
 
             {/* AI Recommendations (Strictly Separated) */}
             <section

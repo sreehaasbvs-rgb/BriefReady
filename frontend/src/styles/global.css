@@ -70,6 +70,16 @@ select {
   font-family: var(--font-mono);
 }
 
+/* Script-aware line-height for all non-English locales so Indic vowel marks and conjuncts do not clip */
+html:not([lang="en"]) {
+  line-height: 1.32;
+}
+
+html:not([lang="en"])
+  :is(h1, h2, h3, .font-display, .badge, .surface-panel, .surface-elevated, .project-card, button, .btn-primary, .btn-secondary, .btn-teal) {
+  line-height: 1.32;
+}
+
 /* Architectural Grid & Subtle Depth Utilities */
 .bg-grid-pattern {
   background-image:
@@ -383,7 +393,7 @@ select {
 .app-workspace-body {
   flex: 1;
   display: grid;
-  grid-template-columns: 272px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   align-items: stretch;
 }
 
@@ -392,6 +402,7 @@ select {
   top: 68px;
   height: calc(100vh - 68px);
   overflow-y: auto;
+  overflow-x: hidden;
   background: linear-gradient(180deg, #176B68 0%, #125653 100%);
   color: #FFFFFF;
   border-right: 1px solid rgba(255, 255, 255, 0.14);
@@ -408,10 +419,10 @@ select {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.72rem 0.85rem;
+  gap: 0.62rem;
+  padding: 0.68rem 0.78rem;
   border-radius: var(--radius-sm);
-  font-size: var(--text-nav);
+  font-size: 0.95rem;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.86);
   transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s var(--ease-editorial);
@@ -456,9 +467,12 @@ select {
   }
   .workspace-mobile-stages {
     display: flex;
-    gap: 0.45rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 100%;
     overflow-x: auto;
-    padding-bottom: 0.5rem;
+    padding-bottom: 0.55rem;
     margin-bottom: 1rem;
     border-bottom: 1px solid var(--border-subtle);
   }

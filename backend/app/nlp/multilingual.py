@@ -4,16 +4,47 @@ from typing import Any, Protocol
 
 from app.nlp.indian_languages import LANGUAGE_BY_CODE, SCHEDULED_INDIAN_LANGUAGES, LanguageSpec
 
-# Chat line prefixes like "[10:24] Client:", "Ramesh - ", "- "
+# Chat line prefixes like "[10:24] Client:", "[10:14 AM, 12/11/2026] Karthik (Ops Head):", "Client:", "- "
+_BRACKET_TIMESTAMP = (
+    r"\[\s*"
+    r"(?:\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4},?\s*)?"
+    r"\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?"
+    r"(?:\s*,\s*\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4})?"
+    r"\s*\]"
+)
 _CHAT_LINE_PREFIX_RE = re.compile(
-    r"^\s*(?:\[\d{1,2}:\d{2}(?:\s*[AP]M)?\]\s*)?(?:[A-Za-z][A-Za-z0-9 _.-]{0,24}:\s+|[-*•]+\s+)"
+    rf"^\s*(?:"
+    rf"{_BRACKET_TIMESTAMP}\s*(?:[^:\n]{{1,80}}:\s*)?"
+    rf"|[A-Za-z][A-Za-z0-9 _.-]{{0,24}}:\s+"
+    rf"|[-*•]+\s+"
+    rf")"
+)
+_MULTILINGUAL_GREETING_TOKEN = (
+    r"(?:hi|hii+|hello|hey|bro|bhai|dude|boss|sir|madam|team|guys|all|friends|everyone|"
+    r"(?:good\s+)?(?:morning|afternoon|evening|night)(?:\s+(?:team|all|everyone|folks))?|"
+    r"gm|ga|ge|namaste|namaskaram|vanakkam|"
+    r"salaam|adaab|sat\s+sri\s+akal|welcome|thanks|thank\s+you|ok|okay|hmm+|"
+    r"sounds\s+good|got\s+it|makes\s+sense|agreed|noted|"
+    r"(?:fair|good|great)\s+point(?:\s+[A-Za-z]+)?|"
+    r"(?:good|nice|great)\s+catch(?:\s+[A-Za-z]+)?)"
+)
+_GREETING_ONLY_RE = re.compile(
+    rf"^{_MULTILINGUAL_GREETING_TOKEN}(?:[,!.\-–—\s]+{_MULTILINGUAL_GREETING_TOKEN})*[,!.\-–—\s]*$",
+    re.IGNORECASE,
+)
+
+_UNCERTAIN_MODIFIER_RE = re.compile(
+    r"\b(?:shayad|maybe|possibly|probably|pata\s+nahi|lagta\s+nahi|emo|edo\s+oka|edo\s+okati|teliyadu|theriyala|gotthilla|ariyilla|hoyto|kuch\s+bhi)\b",
+    re.IGNORECASE,
 )
 
 _ENGLISH_ACTION_HINT_RE = re.compile(
     r"\b(?:login|sign\s*up|register|payment|pay|gateway|checkout|order|menu|booking|book|profile|"
     r"dashboard|admin|search|filter|notification|notifications|email|sms|whatsapp|upload|download|"
-    r"report|export|website|app|portal|page|feature|facility|option|cart|chat|support|history|analytics|"
-    r"user|account|attendance|marks|timetable|schedule|student|students|college|details|mobile|responsive|types)\b",
+    r"report|export|import|migrate|inventory|stock|delivery|coupon|discount|upi|card|cod|"
+    r"otp|android|ios|mobile|phone|responsive|types|website|app|portal|page|feature|facility|option|"
+    r"cart|chat|support|history|analytics|user|account|attendance|marks|timetable|schedule|"
+    r"student|students|college|details)\b",
     re.IGNORECASE,
 )
 
@@ -174,6 +205,18 @@ def _strip_chat_prefix(line: str) -> tuple[str | None, str]:
     return None, line.strip()
 
 
+def _is_greeting_or_emoji_only(text: str) -> bool:
+    stripped = (text or "").strip()
+    if not stripped:
+        return True
+    if not any(unicodedata.category(ch)[0] in ("L", "N") for ch in stripped):
+        return True
+    letters_only = "".join(
+        ch for ch in stripped if unicodedata.category(ch)[0] in ("L", "N", "Z") or ch in ",!.-–—"
+    ).strip()
+    return bool(letters_only and _GREETING_ONLY_RE.fullmatch(letters_only))
+
+
 def split_chat_messages(raw_text: str) -> list[dict[str, str | None]]:
     """Split multi-message chat logs or paragraphs into individual sentence records."""
     if not raw_text or not raw_text.strip():
@@ -188,12 +231,12 @@ def split_chat_messages(raw_text: str) -> list[dict[str, str | None]]:
 
     for line in lines:
         speaker, body = _strip_chat_prefix(line)
-        if not body:
+        if not body or _is_greeting_or_emoji_only(body):
             continue
         parts = re.split(r"(?<=[!?।])\s+|(?<!\.\.)(?<=\.)\s+", body)
         for part in parts:
             cleaned_part = part.strip()
-            if cleaned_part:
+            if cleaned_part and not _is_greeting_or_emoji_only(cleaned_part):
                 records.append({"speaker": speaker, "original_sentence": cleaned_part})
 
     return records
@@ -369,7 +412,7 @@ def normalize_regional_sentence(
         if loc_match:
             container = body[: loc_match.start()].strip(" .,!?-")
             feature = body[loc_match.end():].strip(" .,!?-")
-            if container and feature and _ENGLISH_ACTION_HINT_RE.search(f"{container} {feature}"):
+            if container and feature and _ENGLISH_ACTION_HINT_RE.search(feature):
                 prep_word = loc_match.group(0).strip().lower()
                 if prep_word == "ki":
                     norm_text = f"{container} must have {feature}."

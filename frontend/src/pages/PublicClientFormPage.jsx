@@ -8,6 +8,7 @@ import { SkeletonBlock } from '../components/common/SkeletonBlock';
 import { PageTransition, editorialEase } from '../components/motion/MotionPrimitives';
 import { useLanguage } from '../context/LanguageContext';
 import { SUPPORTED_LANGUAGES } from '../i18n/languages';
+import { localizeQuestionCard } from '../i18n/localizeQuestion';
 
 export default function PublicClientFormPage() {
   const { token } = useParams();
@@ -80,7 +81,7 @@ export default function PublicClientFormPage() {
     setError('');
 
     if (answeredCount < questions.length) {
-      setError('Please complete all questions (including any "Other" details) before submitting.');
+      setError(t('publicForm.errCompleteAll'));
       return;
     }
 
@@ -125,7 +126,7 @@ export default function PublicClientFormPage() {
                 BriefReady
               </span>
               <span className="badge badge-neutral" style={{ marginLeft: '0.4rem' }}>
-                Client Clarification
+                {t('publicForm.badge')}
               </span>
             </div>
 
@@ -174,10 +175,10 @@ export default function PublicClientFormPage() {
             <form onSubmit={handleSubmit}>
               <div className="surface-elevated" style={{ padding: '1.85rem', marginBottom: '1.5rem' }}>
                 <h1 className="font-display" style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.5rem)', margin: '0 0 0.55rem' }}>
-                  {form.title}
+                  {!form.title || form.title.trim() === 'Project Clarification Form' ? t('publicForm.defaultTitle') : form.title}
                 </h1>
                 <p style={{ margin: '0 0 1.35rem', color: 'var(--text-secondary)', fontSize: '0.96rem' }}>
-                  {form.introduction}
+                  {!form.introduction || form.introduction.trim() === 'Thank you for sharing your project idea. Please answer the questions below so we can clarify any missing details and prepare an accurate development plan.' ? t('publicForm.defaultIntro') : form.introduction}
                 </p>
 
                 <div>
@@ -197,8 +198,9 @@ export default function PublicClientFormPage() {
 
               <div style={{ display: 'grid', gap: '1rem', marginBottom: '1.75rem' }}>
                 {questions.map((q) => {
+                  const localized = localizeQuestionCard(q, language);
                   const currentVal = answers[q.question_id];
-                  const hasOptions = Array.isArray(q.options) && q.options.length > 0;
+                  const hasOptions = localized.options.length > 0;
                   const showOtherInput =
                     currentVal === 'Other' ||
                     (Array.isArray(currentVal) && currentVal.includes('Other'));
@@ -230,7 +232,7 @@ export default function PublicClientFormPage() {
                         htmlFor={`q-${q.question_id}`}
                         style={{ display: 'block', fontSize: '1.02rem', fontWeight: 500, marginBottom: '0.85rem' }}
                       >
-                        {q.question_text}
+                        {localized.questionText}
                       </label>
 
                       {q.field_type === 'Yes/No' ? (
@@ -254,14 +256,17 @@ export default function PublicClientFormPage() {
                           })}
                         </div>
                       ) : q.field_type === 'Single choice' && hasOptions ? (
-                        <div style={{ display: 'grid', gap: '0.5rem' }}>
-                          {q.options.map((opt) => {
-                            const selected = currentVal === opt;
+                        <div style={{ display: 'grid', gap: '0.5rem' }} role="radiogroup" aria-label={localized.questionText}>
+                          {localized.options.map((opt) => {
+                            const selected = currentVal === opt.value;
                             return (
                               <button
-                                key={opt}
+                                key={opt.value}
                                 type="button"
-                                onClick={() => setAnswer(q.question_id, opt)}
+                                role="radio"
+                                aria-checked={selected}
+                                value={opt.value}
+                                onClick={() => setAnswer(q.question_id, opt.value)}
                                 style={{
                                   textAlign: 'left',
                                   padding: '0.7rem 0.95rem',
@@ -275,25 +280,28 @@ export default function PublicClientFormPage() {
                                   cursor: 'pointer',
                                 }}
                               >
-                                {opt}
+                                {opt.label}
                               </button>
                             );
                           })}
                         </div>
                       ) : q.field_type === 'Multiple choice' && hasOptions ? (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
-                          {q.options.map((opt) => {
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }} role="group" aria-label={localized.questionText}>
+                          {localized.options.map((opt) => {
                             const selected =
-                              Array.isArray(currentVal) && currentVal.includes(opt);
+                              Array.isArray(currentVal) && currentVal.includes(opt.value);
                             return (
                               <button
-                                key={opt}
+                                key={opt.value}
                                 type="button"
-                                onClick={() => toggleMultiOption(q.question_id, opt)}
+                                role="checkbox"
+                                aria-checked={selected}
+                                value={opt.value}
+                                onClick={() => toggleMultiOption(q.question_id, opt.value)}
                                 className={selected ? 'btn-primary' : 'btn-secondary'}
                                 style={{ padding: '0.48rem 0.95rem', fontSize: '0.86rem' }}
                               >
-                                {opt}
+                                {opt.label}
                               </button>
                             );
                           })}

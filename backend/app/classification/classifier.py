@@ -12,7 +12,17 @@ _TECHNICAL_PATTERN = re.compile(
 )
 
 _UI_UX_CONCRETE_PATTERN = re.compile(
-    r"\b(?:dark\s+mode|light\s+mode|minimalist|color\s*(?:palette|scheme)|colours?|warm\s+colou?rs?|brand(?:ing)?|logo|typography|fonts?|layout|wireframe|theme|visual\s+style|navigation\s+(?:bar|menu)|hero\s+section)\b",
+    r"(?:#[0-9a-f]{3,8}\b|"
+    r"\b(?:dark[\s-]+mode|light[\s-]+mode|high[\s-]+contrast|minimalist|"
+    r"color\s*(?:palette|scheme)|colours?|warm\s+colou?rs?|brand(?:ing)?|logo|"
+    r"typography|fonts?|layout|wireframe|theme|visual\s+style|ui\s+wise|"
+    r"navigation\s+(?:bar|menu)|hero\s+section|"
+    r"(?:red|amber|orange|green|blue|teal|coral)\s*(?:/\s*(?:red|amber|orange|green|blue)\s+)?(?:badges?|theme|accent|highlights?))\b)",
+    re.IGNORECASE,
+)
+_UI_DIRECTIVE_CUE_PATTERN = re.compile(
+    r"\b(?:ui\s+wise|visual\s+style|theme|dark[\s-]+mode|light[\s-]+mode|high[\s-]+contrast|"
+    r"color\s*(?:palette|scheme)|layout|wireframe|badges?)\b",
     re.IGNORECASE,
 )
 
@@ -44,7 +54,7 @@ _VAGUE_UI_PATTERN = re.compile(
 )
 
 _FUNCTIONAL_PATTERN = re.compile(
-    r"\b(?:register|sign\s*up|log\s*in|login|log\s*out|logout|authenticate|create|edit|update|delete|remove|view|display|show|see|know|export|import|upload|download|search|filter|sort|send|receive|notify|notification|approve|reject|manage|assign|book|schedule|reschedule|reserve|pay|purchase|buy|sell|order|browse|checkout|calculate|generate|track|submit|reset|share|watch|grade|post|pick|choose|block|check|type)\b",
+    r"\b(?:register|sign\s*up|log\s*in|login|log\s*out|logout|authenticate|create|edit|update|delete|remove|view|display|show|see|know|export|import|upload|download\w*|search|filter|sort|send|receive|notify|notification|approve|reject|manage|assign|book|schedule|reschedule|reserve|pay|purchase|buy|sell|order|browse|checkout|calculate|generate|track|submit|reset|share|watch|grade|post|pick|choose|block|check|type|enforce|trigger|alert|monitor|log|scan|sync|verify|validate|dispatch|billing|invoic\w*)\b",
     re.IGNORECASE,
 )
 
@@ -75,7 +85,17 @@ def _classify_statement(statement: str, context: str = "") -> tuple[str, str]:
     fr_matches = _FUNCTIONAL_PATTERN.findall(statement)
 
     # 3. Concrete UI/UX specifications (colors, theme, layout, branding)
-    if _UI_UX_CONCRETE_PATTERN.search(statement) and not fr_matches:
+    if _UI_UX_CONCRETE_PATTERN.search(statement) and (
+        not fr_matches
+        or (
+            _UI_DIRECTIVE_CUE_PATTERN.search(statement)
+            and not re.search(
+                r"\b(?:users?|customers?|patients?|students?|drivers?|admins?)\s+(?:can|must|should|will)\s+",
+                statement,
+                re.IGNORECASE,
+            )
+        )
+    ):
         return (
             "UI/UX",
             "Specifies concrete visual design, layout, branding, or user interface styling.",
@@ -134,7 +154,10 @@ def _classify_statement(statement: str, context: str = "") -> tuple[str, str]:
         )
 
     # 8. Business context / goals (only when not a vague quality phrase)
-    if _BUSINESS_PATTERN.search(statement) and not _VAGUE_UI_PATTERN.search(statement):
+    if (
+        (_BUSINESS_PATTERN.search(statement) or re.search(r"\b(?:web\s+dashboard|companion\s+pwa|billing\s+portal|dispatch\s+portal)\b", statement, re.IGNORECASE))
+        and not _VAGUE_UI_PATTERN.search(statement)
+    ):
         return (
             "Business",
             "Describes business context, domain background, or commercial objectives.",
