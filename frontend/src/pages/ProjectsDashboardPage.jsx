@@ -63,6 +63,7 @@ function getStageIndex(stage) {
 
 function ProductPreviewComposition({ pointer }) {
   const reduceMotion = useReducedMotion();
+  const { t } = useLanguage();
 
   const floatAnim = (duration, delay, yOffset) =>
     reduceMotion
@@ -103,7 +104,7 @@ function ProductPreviewComposition({ pointer }) {
           className="font-mono"
           style={{ fontSize: '0.68rem', color: 'var(--text-muted)', letterSpacing: '0.07em' }}
         >
-          ILLUSTRATIVE PREVIEW · HOW BRIEFREADY WORKS
+          {t('preview.eyebrow')}
         </span>
         <span
           style={{
@@ -123,7 +124,7 @@ function ProductPreviewComposition({ pointer }) {
               background: 'var(--accent-teal)',
             }}
           />
-          Sample Workflow
+          {t('preview.sampleWorkflow')}
         </span>
       </div>
 
@@ -146,15 +147,15 @@ function ProductPreviewComposition({ pointer }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               <Sparkles size={14} color="var(--accent-teal)" />
               <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
-                AI Requirement Analysis
+                {t('preview.card1Title')}
               </strong>
             </div>
-            <span className="badge badge-teal">Stage 01</span>
+            <span className="badge badge-teal">{t('preview.card1Badge')}</span>
           </div>
           <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.2rem' }}>
-            <li>Extracting project requirements</li>
-            <li>Identifying missing information</li>
-            <li>Validating client expectations</li>
+            <li>{t('preview.card1Item1')}</li>
+            <li>{t('preview.card1Item2')}</li>
+            <li>{t('preview.card1Item3')}</li>
           </ul>
         </motion.div>
       </motion.div>
@@ -178,15 +179,15 @@ function ProductPreviewComposition({ pointer }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               <MessageSquare size={14} color="var(--accent-coral)" />
               <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
-                Clarification Questions
+                {t('preview.card2Title')}
               </strong>
             </div>
-            <span className="badge badge-coral">Awaiting approval</span>
+            <span className="badge badge-coral">{t('preview.card2Badge')}</span>
           </div>
           <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.2rem' }}>
-            <li>3 questions generated</li>
-            <li>Client-friendly questions</li>
-            <li>Awaiting approval</li>
+            <li>{t('preview.card2Item1')}</li>
+            <li>{t('preview.card2Item2')}</li>
+            <li>{t('preview.card2Item3')}</li>
           </ul>
         </motion.div>
       </motion.div>
@@ -210,15 +211,15 @@ function ProductPreviewComposition({ pointer }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               <CheckCircle2 size={14} color="var(--accent-teal)" />
               <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
-                Project Readiness
+                {t('preview.card3Title')}
               </strong>
             </div>
-            <span className="badge badge-neutral">Blueprint</span>
+            <span className="badge badge-neutral">{t('preview.card3Badge')}</span>
           </div>
           <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.2rem' }}>
-            <li>Requirements validated</li>
-            <li>Client decisions pending</li>
-            <li>Execution report pending</li>
+            <li>{t('preview.card3Item1')}</li>
+            <li>{t('preview.card3Item2')}</li>
+            <li>{t('preview.card3Item3')}</li>
           </ul>
         </motion.div>
       </motion.div>

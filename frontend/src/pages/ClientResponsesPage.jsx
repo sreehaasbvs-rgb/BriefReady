@@ -87,7 +87,7 @@ export default function ClientResponsesPage() {
                 <div className="surface-panel" style={{ padding: '1.35rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--accent-teal)' }}>
-                      RESPONSE #{item.id} · {item.field_type}
+                      {t('responses.responsePrefix')} #{item.id} · {t(`fieldType.${item.field_type}`) === `fieldType.${item.field_type}` ? item.field_type : t(`fieldType.${item.field_type}`)}
                     </span>
                     <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                       {new Date(item.submitted_at).toLocaleString()}

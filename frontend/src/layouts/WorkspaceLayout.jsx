@@ -121,7 +121,7 @@ export function WorkspaceLayout({ children }) {
                   to="/projects"
                   style={{ color: 'rgba(255, 255, 255, 0.78)', fontWeight: 500, whiteSpace: 'nowrap' }}
                 >
-                  Projects
+                  {t('nav.myProjects')}
                 </Link>
                 <ChevronRight size={15} color="rgba(255, 255, 255, 0.55)" />
                 <span className="font-mono" style={{ fontSize: '0.9375rem', color: '#F5C5B6', fontWeight: 600 }}>
@@ -131,7 +131,7 @@ export function WorkspaceLayout({ children }) {
                   <>
                     <ChevronRight size={15} color="rgba(255, 255, 255, 0.55)" />
                     <span style={{ color: '#FFFFFF', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                      {currentStep.label}
+                      {t(`nav.step.${currentStep.key}`)}
                     </span>
                   </>
                 )}
@@ -232,7 +232,7 @@ export function WorkspaceLayout({ children }) {
                           background: isActive ? 'var(--accent-coral)' : 'rgba(255, 255, 255, 0.06)',
                         }}
                       >
-                        {step.label}
+                        {t(`nav.step.${step.key}`)}
                       </NavLink>
                     );
                   })}
@@ -240,17 +240,17 @@ export function WorkspaceLayout({ children }) {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', paddingTop: '0.7rem', borderTop: '1px solid rgba(255, 255, 255, 0.14)' }}>
                   <Link to="/projects" className="workspace-topbar-btn" onClick={() => setMobileMenuOpen(false)}>
                     <FolderKanban size={16} />
-                    My Projects
+                    {t('nav.myProjects')}
                   </Link>
                   <Link to="/workspace" className="btn-primary" onClick={() => setMobileMenuOpen(false)} style={{ flex: 1 }}>
                     <FolderPlus size={16} />
-                    New Brief
+                    {t('nav.newBrief')}
                   </Link>
                   {user && (
                     <>
                       <Link to="/profile" className="workspace-topbar-btn" onClick={() => setMobileMenuOpen(false)}>
                         <UserIcon size={16} />
-                        Profile
+                        {t('nav.profile')}
                       </Link>
                       <button
                         type="button"
@@ -261,7 +261,7 @@ export function WorkspaceLayout({ children }) {
                         }}
                       >
                         <LogOut size={16} />
-                        Log out
+                        {t('nav.logout')}
                       </button>
                     </>
                   )}
@@ -299,7 +299,7 @@ export function WorkspaceLayout({ children }) {
                 }}
               >
                 <ArrowLeft size={15} />
-                All Projects
+                {t('nav.allProjects')}
               </Link>
               {currentStepIndex >= 0 && (
                 <span className="font-mono" style={{ fontSize: '0.875rem', color: '#F5C5B6', fontWeight: 600 }}>

@@ -24,7 +24,7 @@ export default function ProfilePage() {
     setError('');
     setSaved(false);
     if (fullName.trim().length < 2) {
-      setError('Full name must be at least 2 characters.');
+      setError(t('profile.errName'));
       return;
     }
     setSaving(true);
@@ -37,7 +37,7 @@ export default function ProfilePage() {
       setLanguage(selectedLang, { markSelected: true });
       setSaved(true);
     } catch (err) {
-      setError(err.message || 'Failed to update profile.');
+      setError(err.message || t('profile.errSave'));
     } finally {
       setSaving(false);
     }

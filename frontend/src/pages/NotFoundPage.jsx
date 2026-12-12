@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, FileQuestion } from 'lucide-react';
 import { PageTransition } from '../components/motion/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function NotFoundPage() {
+  const { t } = useLanguage();
   return (
     <PageTransition>
       <div
@@ -33,21 +35,21 @@ export default function NotFoundPage() {
             <FileQuestion size={20} />
           </div>
           <span className="font-mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            ERROR 404
+            {t('notFound.eyebrow')}
           </span>
           <h1 className="font-display" style={{ fontSize: '2rem', margin: '0.35rem 0 0.6rem' }}>
-            Page not found
+            {t('notFound.title')}
           </h1>
           <p style={{ margin: '0 0 1.75rem', color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
-            The workspace page or link you requested does not exist or may have moved.
+            {t('notFound.desc')}
           </p>
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link to="/" className="btn-secondary">
               <ArrowLeft size={14} />
-              Home
+              {t('notFound.home')}
             </Link>
             <Link to="/workspace" className="btn-primary">
-              Open Workspace
+              {t('notFound.openWorkspace')}
             </Link>
           </div>
         </div>

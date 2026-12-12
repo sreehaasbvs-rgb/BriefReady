@@ -207,18 +207,18 @@ export default function AnalysisDashboardPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                       <CheckCircle2 size={17} color="var(--accent-teal)" />
                       <span>
-                        <strong style={{ color: 'var(--text-primary)' }}>{supportedCount}</strong> requirement(s) directly supported by client text
+                        <strong style={{ color: 'var(--text-primary)' }}>{supportedCount}</strong> {t('analysis.supportedLine')}
                       </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                       <AlertCircle size={17} color="var(--accent-coral)" />
                       <span>
-                        <strong style={{ color: 'var(--text-primary)' }}>{reviewCount}</strong> item(s) flagged for review ·{' '}
-                        <strong style={{ color: 'var(--text-primary)' }}>{missingInfo.length}</strong> missing decision(s)
+                        <strong style={{ color: 'var(--text-primary)' }}>{reviewCount}</strong> {t('analysis.reviewLine')} ·{' '}
+                        <strong style={{ color: 'var(--text-primary)' }}>{missingInfo.length}</strong> {t('analysis.missingLine')}
                       </span>
                     </div>
                     <div style={{ fontSize: 'var(--text-meta)', color: 'var(--text-muted)' }}>
-                      {approvedQuestionsCount} of {questions.length} clarification question(s) approved for the client form.
+                      {approvedQuestionsCount} / {questions.length} {t('analysis.approvedQuestionsLine')}
                     </div>
                   </div>
 
@@ -248,7 +248,7 @@ export default function AnalysisDashboardPage() {
 
               {missingInfo.length === 0 ? (
                 <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-                  No major missing project aspects were flagged.
+                  {t('analysis.noMissing')}
                 </p>
               ) : (
                 <div style={{ borderTop: '1px solid var(--border-subtle)' }}>
@@ -276,7 +276,7 @@ export default function AnalysisDashboardPage() {
                               style={{ padding: '0.35rem 0.75rem', fontSize: 'var(--text-meta)' }}
                             >
                               {isOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                              Details
+                              {t('analysis.details')}
                             </button>
                           </div>
                         </div>
@@ -293,9 +293,9 @@ export default function AnalysisDashboardPage() {
                               color: 'var(--text-secondary)',
                             }}
                           >
-                            <div><strong>Why it matters:</strong> {item.reason}</div>
+                            <div><strong>{t('analysis.whyMatters')}</strong> {item.reason}</div>
                             <div style={{ marginTop: '0.35rem' }}>
-                              <strong>Client question:</strong> “{item.suggested_question}”
+                              <strong>{t('analysis.clientQuestion')}</strong> “{item.suggested_question}”
                             </div>
                           </div>
                         </ExpandableSection>
