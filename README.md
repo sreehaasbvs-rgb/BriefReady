@@ -12,7 +12,7 @@
 
 **AI-assisted deterministic requirement intelligence, evidence-locked brief auditing, zero-login client clarification in 23 languages, and execution report generation.**
 
-Built by **Team GLITCH** — **BVS Sreehaas** & **P. Laasya Nidhi**
+Built by **Team GLITCH** — **Sreehaas BVS** & **Laasya Nidhi P**
 
 </div>
 
@@ -27,6 +27,7 @@ Built by **Team GLITCH** — **BVS Sreehaas** & **P. Laasya Nidhi**
 - [5. Local Setup & Running Instructions](#5-local-setup--running-instructions)
 - [6. Running Automated Tests](#6-running-automated-tests)
 - [7. Product Roadmap](#7-product-roadmap)
+- [8. Team Contributions](#8-team-contributions)
 
 ---
 
@@ -201,6 +202,15 @@ npm --prefix frontend run build
   - One-click Markdown/PDF Execution Report export, Jira / Linear / GitHub Issues task synchronization, and multi-stakeholder review links with role-attributed sign-off.
 - **Phase 3 (Enterprise Document Ingestion & Versioning):**
   - Direct PDF/DOCX RFP document ingestion alongside multi-thread chat imports, versioned requirement baseline diffing across multiple clarification rounds, and organization-level Postgres persistence.
+
+---
+
+## 8. Team Contributions
+
+| Team Member | Ownership | Key Areas |
+| :--- | :--- | :--- |
+| **Sreehaas BVS** | **UI / UX & Frontend** | React 19 + Vite 6 application, 7-step guided workspace UI (`Overview`, `Requirements`, `Questions`, `Client Form`, `Responses`, `Reanalysis`, `Execution Report`), editorial design system (`tokens.css`, `global.css`), motion & responsive layouts, Judge / Demo Access login UX, post-approval diff badges & roadmap UI highlighting, zero-login client form experience, and 23-language frontend localization (including RTL & script-aware typography). |
+| **Laasya Nidhi P** | **Backend, NLP & Data** | FastAPI REST API, authentication & startup demo seeding (`ensure_demo_user`), SQLAlchemy 2 ORM & SQLite persistence, deterministic NLP pipeline (mixed-chat preprocessing, multilingual normalization, requirement extraction, contradiction & conditional dependency detection, retraction handling, quote validation, domain/role-gated question generation), semantic reply analysis & reanalysis, post-approval scope impact engine (`T-01`–`T-05`), Execution Report builder, and the `pytest` test suite. |
 
 ---
 
